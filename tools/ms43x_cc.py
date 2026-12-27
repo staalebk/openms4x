@@ -14,7 +14,7 @@ import ms43x_blocks
 
 def complete_units(version, match=True, extra=()):
     path = ROOT / 'src/ms43x'
-    flags = ['--abi=ms43x']
+    flags = ['--abi=ms43x', '--bind-headers', path / 'shared']
     if match:
         for plan in ('common', version):
             flags.extend(['--match-plan', ROOT / f'link/ms43x/{plan}.ccplan'])

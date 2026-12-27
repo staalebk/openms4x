@@ -29,6 +29,30 @@ class Layout(unittest.TestCase):
         mocked.start()
         cls.addClassCleanup(mocked.stop)
 
+    def test_shared_header_bindings(self):
+        import ccunits
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            headers = Path(tmp) / 'shared'
+            source = Path(tmp) / 'units'
+            source.mkdir()
+            cmd = [ccunits.CC, '--bind-headers', headers, '--binds', source]
+
+            def bindings():
+                return subprocess.run(cmd, capture_output=True, text=True)
+
+            self.assertIn('cannot read binding headers', bindings().stderr)
+            headers.mkdir()
+            (headers / 'api.h').write_text('extern void example(void); /* 430069: 0x16D8A */\n')
+            (headers / 'skip.c').write_text('void other(void) /* 430069: 0x16B94 */ {}\n')
+            result = bindings()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), ['example f_16D8A'])
+            (source / 'local.h').write_text('extern void example(void); /* 430069: 0x16B94 */\n')
+            conflict = bindings()
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn('BindError: example bound to', conflict.stderr)
+
     def test_invalid_map(self):
         for text in ('', '1 L', '0 L\n0 C', '0 L\n10 F\n2 C', '0 L\n70000 C', '0 Q'):
             with self.subTest(text=text), self.assertRaises(ValueError):

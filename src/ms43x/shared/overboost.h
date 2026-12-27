@@ -1,3 +1,5 @@
+#include "runtime.h"
+
 typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned int u16;
@@ -9,10 +11,6 @@ extern volatile u8 v_40479;
 extern u8 i_FB9A;
 extern bit b_FDFA_3;
 extern const u8 c_71343, c_71344, c_71345, c_71346;
-extern u8 f_51850(u16 e85, u16 gasoline, s8 factor);
-extern u8 f_51BC4(u16 value, u16 hysteresis);
-#define blend_limit f_51850
-#define sub_sat f_51BC4
 #define limit_e85 c_71343
 #define limit_gas c_71344
 #define hysteresis_e85 c_71345
@@ -38,11 +36,11 @@ void overboost_protection(void)
 {
     u16 hysteresis;
     u8 limit;
-    hysteresis = blend_limit(hysteresis_e85, hysteresis_gas, boost_blend);
-    limit = blend_limit(limit_e85, limit_gas, boost_blend);
+    hysteresis = (u8)lerp_u8_q5(hysteresis_e85, hysteresis_gas, boost_blend);
+    limit = lerp_u8_q5(limit_e85, limit_gas, boost_blend);
     if (limit < map_hi) goto high;
     if (!overboost_active) goto done;
-    if (sub_sat(limit, hysteresis) < map_hi) goto done;
+    if (sub_u8_sat(limit, hysteresis) < map_hi) goto done;
     boost_cut = 0;
     cut_mask = coil | misfire | throttle_cut | monitor_b | monitor_a
              | torque_cut | boost_cut | knock_cut;

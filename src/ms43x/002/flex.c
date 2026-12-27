@@ -1,4 +1,3 @@
-#define flex_fuel f_441EC
 #define max_voltage c_71347
 #define min_voltage c_71348
 #define fault_increment c_71349

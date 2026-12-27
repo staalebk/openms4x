@@ -13,7 +13,7 @@ extern bit b_FDAE_1;
 #define lamp b_FDAE_1
 #define lamp_status i_FDAE
 
-u8 mil_warning(void)
+u8 mil_warning(void) /* 430069: 0x4B476 */
 {
     if (!warning_mask) goto done;
     if (ticks) goto blink;

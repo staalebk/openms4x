@@ -1,20 +1,15 @@
+#include "boost.h"
+
 /* The release schedules load calculation, overboost protection, target
  * selection and the PWM controller in that order. */
-extern void f_3B50A(void);
-extern void f_444CC(void);
-extern void f_4456C(void);
-extern void f_4431E(void);
-#define calculate_load f_3B50A
-#define protect_overboost f_444CC
-#define select_boost_target f_4456C
-#define update_boost_pwm f_4431E
+extern void load_model_airmass_calc(void); /* 430069: 0x3B50A */
 
 void boost_tick(void) /* 430069: 0x4430C */
 {
-    calculate_load();
-    protect_overboost();
+    load_model_airmass_calc();
+    overboost_protection();
     select_boost_target();
-    update_boost_pwm();
+    boost_control();
 }
 
 typedef unsigned int uint16;

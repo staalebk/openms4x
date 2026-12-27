@@ -11,11 +11,12 @@ extern int cc_blocks(void);
 extern int cc_build_image(const char *out, const char *dir);
 extern int cc_build_units(const char *dir);
 extern void sym_load_dir(const char *dir);
+extern void sym_bind_headers(const char *dir);
 extern void sym_print_binds(FILE *out);
 extern int cc_build_cdata(const char *dir);
 
 static void usage(void) {
-    fprintf(stderr, "usage: c166cc [--abi=ms43x] [--match-plan FILE] [--place ENTRY:BODY] [opts] file.c [--func name] | c166cc [opts] --image out.bin [dir] | c166cc [opts] --units [dir] | c166cc --binds [dir] | c166cc --cdata dir | c166cc [--match-registers] --blocks\n");
+    fprintf(stderr, "usage: c166cc [--abi=ms43x] [--match-plan FILE] [--bind-headers DIR] [--place ENTRY:BODY] [opts] file.c [--func name] | c166cc [opts] --image out.bin [dir] | c166cc [opts] --units [dir] | c166cc --binds [dir] | c166cc --cdata dir | c166cc [--match-registers] --blocks\n");
 }
 
 int main(int argc, char **argv) {
@@ -28,6 +29,8 @@ int main(int argc, char **argv) {
     for (a = 1; a < argc; a++) {
         if (!strcmp(argv[a], "--abi=ms43x")) {
             cc_ms43x = 1;
+        } else if (!strcmp(argv[a], "--bind-headers") && a+1 < argc) {
+            sym_bind_headers(argv[++a]);
         } else if (!strcmp(argv[a], "--bind-address") && a+1 < argc) {
             cc_bind_address(argv[++a]);
         } else if (!strcmp(argv[a], "--variant-units") && a + 3 < argc) {

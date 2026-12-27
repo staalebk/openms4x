@@ -3,7 +3,7 @@ typedef signed int s16;
 extern volatile u16 ONES_FF1E, ZEROS_FF1C;
 
 /* The calibration has a bias of 128. Both inputs arrive zero-extended. */
-u16 rpm_with_offset(u16 rpm, u16 offset)
+u16 rpm_with_offset(u16 rpm, u16 offset) /* 430069: 0x3BCEC */
 {
     u16 result = rpm;
     offset -= 128;

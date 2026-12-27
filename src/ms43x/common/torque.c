@@ -36,8 +36,7 @@ extern const uint8 c_7133C, c_7133D, c_7133E;
 #define rolling_min_pedal c_7133D
 #define rolling_offset c_7133E
 
-extern uint8 f_3BCEC(uint16 rpm, uint16 biased_offset);
-#define rpm_with_offset f_3BCEC
+extern uint16 rpm_with_offset(uint16 rpm, uint16 biased_offset); /* 430069: 0x3BCEC */
 
 void launch_control(void) /* 430069: 0x3FCF2 */
 {

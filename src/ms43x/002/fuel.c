@@ -1,2 +1,2 @@
-#define overboost_protection f_444D6
+#include "boost.h"
 #include "../shared/overboost.h"

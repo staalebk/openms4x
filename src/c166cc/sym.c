@@ -528,12 +528,12 @@ static void scan_one(const char *path) {
     free(text);
 }
 
-static void scan_dir_kind(const char *dir, const char *suf) {
+static int scan_dir_kind(const char *dir, const char *suf) {
     DIR *d = opendir(dir);
     struct dirent *de;
     char **names = NULL;
     int n = 0, cap = 0, i;
-    if (!d) return;
+    if (!d) return 0;
     while ((de = readdir(d)) != NULL) {
         if (!ends(de->d_name, suf)) continue;
         if (n == cap) {
@@ -551,6 +551,16 @@ static void scan_dir_kind(const char *dir, const char *suf) {
         free(names[i]);
     }
     free(names);
+    return 1;
+}
+
+/* Shared declarations can live outside the directory compiled by --units.
+ * Scan only their address comments. The preprocessor still controls which
+ * prototypes are visible in each translation unit. */
+static const char *extra_headers;
+void sym_bind_headers(const char *dir) {
+    if (extra_headers) cc_raise("duplicate --bind-headers");
+    extra_headers = dir;
 }
 
 /* The source tree: src/ms43 (the program) and its boot/ subdirectory (the boot sector).  A file in either one sees
@@ -566,6 +576,8 @@ void sym_load_dir(const char *dir) {
     char root[1024], sub[1100];
     sym_reset();
     sym_root_of(dir, root, sizeof root);
+    if (extra_headers && !scan_dir_kind(extra_headers, ".h"))
+        cc_raise("cannot read binding headers in %s", extra_headers);
     scan_dir_kind(root, ".c");
     scan_dir_kind(root, ".h");
     snprintf(sub, sizeof sub, "%s/asm", root);

@@ -32,6 +32,21 @@ at `0x2C2E0` moves to `0x2C2AE`. The address change belongs to the layout.
 The selection of the launch, no-lift shift and rolling anti-lag corrections
 is in the function itself.
 
+Calls from the original tree use the declarations in `src/ms43/ms43x.h`.
+For example, search for `select_lambda_variant` to go from `conf_init`
+to the definition in `src/ms43x/common/lambda.c`. The compiler reads
+the declaration's address comment to resolve the call. For an MS43X-only
+entry that moves in X002, the comment gives its X001 address and
+`link/ms43x/002.variants` supplies the new location. The `f_16D8A` key
+in the optional matching plan selects compiler preferences by address.
+
+Standalone code uses `src/ms43x/shared/runtime.h` for table and arithmetic
+helpers and each version's `boost.h` for its boost routines. The build
+passes `--bind-headers src/ms43x/shared` so c166cc can read address comments
+from shared headers alongside the selected source directory. Keep each
+name bound to one address per build. The compiler scans raw comments
+before preprocessing, including those inside inactive conditional branches.
+
 The remaining fixed fragments are grouped by function name under
 `src/ms43x/blocks/{common,001,002}`. For example, searching for
 `map_sched_rr` finds the stock scheduler and its shared and version-specific
@@ -160,7 +175,7 @@ offset and previous owner of every remaining locally extracted slice.
 ### C sources and layout
 
 * `link/ms43x/common.variants` and the release-specific `.variants` file
-  list the 430069 address, MS43X entry address and source file. A dash
+  list the source address, MS43X entry address and source file. A dash
   binds a call to an entry supplied elsewhere. The compiler gets all
   bindings together so relocated calls and switch destinations are
   calculated in the same build. Each selected function is emitted whole.
