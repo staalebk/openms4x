@@ -1125,6 +1125,28 @@ static void reserve_gap(Lines *lines, int org) {
     lay_free(&layout);
 }
 
+/* A final far call and return can fall straight into an adjacent
+ * continuation. Require the exact linked address and no label between
+ * the call and return. Branches to the call still land on the callee. */
+static int adjacent_tail(Lines *lines, int org) {
+    extern int cc_ms43x_version;
+    int at = lines->n - 2, used = 0;
+    unsigned segment, offset;
+    if (!cc_ms43x_version || at < 0 || strcmp(skip_ws(lines->s[at+1]), "rets")) return -1;
+    const char *call = skip_ws(lines->s[at]);
+    if (sscanf(call, "calls 0x%x:0x%x%n", &segment, &offset, &used) != 2 ||
+        call[used] || segment < 8 || segment > 15 || offset > 0xffff) return -1;
+    int dest = ((segment - 8) << 16) | offset;
+    Lay layout;
+    layout_lines(lines->s, lines->n, org, &layout, 0);
+    int pc = layout.addrs[at];
+    lay_free(&layout);
+    if (pc != dest) return -1;
+    lines_del(lines, at + 1);
+    lines_del(lines, at);
+    return dest;
+}
+
 int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *len,
                       char *err, size_t errcap) {
     int n1 = n, n2 = 0, n3 = 0;
@@ -1152,6 +1174,7 @@ int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *le
         free(c);
     }
     reserve_gap(&L, org);
+    int tail = adjacent_tail(&L, org);
     for (attempt = 0; attempt < 20; attempt++) {
         char *src = join_lines(L.s, L.n);
         unsigned char *bytes = NULL;
@@ -1161,6 +1184,8 @@ int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *le
         free(src);
         if (rc == 0) {
             int i;
+            if (tail >= 0 && org + blen != tail)
+                cc_raise("relaxation moved continuation at %05X", tail);
             *out = bytes;
             *len = blen;
             for (i = 0; i < prep_n; i++) free(prep_keep[i]);

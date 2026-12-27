@@ -158,7 +158,7 @@ class Layout(unittest.TestCase):
                 with patch.object(cc, 'ROOT', root), patch.object(blocks, 'ROOT', src / 'blocks'):
                     self.assertEqual(x.compile_units(v, match=False), normal)
 
-    def check_branches(self, data, addr, size):
+    def check_branches(self, data, addr, size, continuation=None):
         pos, end = addr, addr + size
         starts, targets = set(), set()
         while pos < end:
@@ -170,6 +170,10 @@ class Layout(unittest.TestCase):
                 targets.add(target)
             pos += ins.size
         self.assertEqual(pos, end)
+        if continuation is not None:
+            self.assertEqual(end, continuation)
+            self.assertIn(continuation, targets)
+            starts.add(continuation)
         self.assertFalse(targets - starts, hex(addr))
 
     def test_development(self):
@@ -257,7 +261,12 @@ class Layout(unittest.TestCase):
                     self.assertIn(start, release)
                     # Development emits continuous code without matching gaps.
                     code = development[start]
-                    self.check_branches(bytes(start) + code, start, len(code))
+                    tail = 0x588EE if start == 0x58730 else None
+                    self.check_branches(bytes(start) + code, start, len(code), tail)
+            self.assertEqual(release[0x58730], development[0x58730])
+            entries = {}
+            blocks.compile_blocks(version, entries)
+            self.assertEqual(set(entries), {0x588EE, 0x58908})
             self.assertEqual(len(release[0x10000]), 3854)
             self.assertEqual(len(release[0x170A4]), 6088)
             self.assertEqual(len(release[0x60090]), 2348 if version == '001' else 2188)
@@ -269,6 +278,9 @@ class Layout(unittest.TestCase):
             self.assertEqual(len(release[0x35C84]), 3414)
             self.assertEqual(len(development[0x35C84]), 3412)
             self.assertNotIn(0x360EA, release)
+            self.assertEqual(len(release[0x3B50A]), 968)
+            self.assertEqual(len(release[0x3B8D2]), 656)
+            self.assertNotIn(0x3B9BA, release)
             self.assertEqual(len(release[0x3BB62]), 348)
             self.assertEqual(len(release[0x3D3AA]), 678)
             self.assertEqual(release[0x3D3AA][606:], b'\xff' * 72)

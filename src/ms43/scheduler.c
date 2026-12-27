@@ -959,6 +959,10 @@ extern void sens_teg_diag_step(void);
 extern void fmon_flt012_cycle_diag(void);
 extern uint8 tab_dcurve_b_u8_idx(uint16 t, uint16 x);
 extern bit b_FD2E_10, b_FD2E_9;
+#ifdef MS43X
+extern void select_torque_mode(void); /* 430069: 0x3FCCC */
+extern void engine_task_overrun_tail(void); /* 430069: 0x588EE */
+#endif
 void sched_task_100ms_engine(void) /* 430069: 0x58740; name inferred */
 {
 	if (flag_igk_on && x_E2A4 < 0xFFFF) {
@@ -967,6 +971,9 @@ void sched_task_100ms_engine(void) /* 430069: 0x58740; name inferred */
 			b_FD34_12 = 1;
 	}
 	iga_overrun_and_phase_ctrl();
+#ifdef MS43X
+	select_torque_mode();
+#endif
 	vlim_gear_ratio_calc();
 	if (cfg_trans_auto && vs < c_vs_min_tra_drv)
 		tab_axis_x_u8(ldpm_gear_1, 0);
@@ -994,16 +1001,20 @@ void sched_task_100ms_engine(void) /* 430069: 0x58740; name inferred */
 	} else
 		b_FD4A_8 = 0;
 	sa_diag_release_ctrl();
+#ifndef MS43X
 	if (cfg_sa_diag_dis)
 		teg_model_factors_calc();
+#endif
 	if (b_FD1C_1)
 		opstate_fan_or_aux_req();
 	fmem_idle_adapt_diag();
 	sens_maf_accum_step();
+#ifndef MS43X
 	if (v_401E2)
 		immo_state_machine();
 	if (ds2_mem_write_tmr && ds2_mem_write_tmr != 5)
 		opstate_start_seq_update();
+#endif
 	idle_ac_clutch_delay_update();
 	fmon_brake_sw_plaus_diag();
 	sched_task_flag_debounce();
@@ -1036,6 +1047,10 @@ void sched_task_100ms_engine(void) /* 430069: 0x58740; name inferred */
 			v_403DB = 0;
 		}
 	}
+#ifdef MS43X
+	/* Continue in the published overrun paths with their original branch targets. */
+	engine_task_overrun_tail();
+#else
 	if (!opst_puc) {
 		maf_int_down_puc_post = add_u16_sat(maf_int_down_puc_post, maf_kgh >> 2);
 		if (maf_int_down_puc_post > c_maf_int_vls_cat_post_puc)
@@ -1084,6 +1099,7 @@ void sched_task_100ms_engine(void) /* 430069: 0x58740; name inferred */
 #if SW_GEN >= 430066
 	fmon_flt160_diag();
 	fmon_flt161_diag();
+#endif
 #endif
 #endif
 }
