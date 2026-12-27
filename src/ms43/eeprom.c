@@ -79,7 +79,9 @@ uint8 ee_store_all_records(uint8 mode) /* 430069: 0x3D6EC */
         ee_store_rec_v40766();
         ee_store_rec_v41fe2();
         ee_store_battery_charge_condition();
+#if MS43X != 2
         ee_store_rec_v40492();
+#endif
         ee_store_rec_v40164();
         ee_store_fac_gr_mmv_av();
 #if SW_GEN >= 430055
@@ -521,8 +523,10 @@ void ee_startup_restore_all(void) /* 430069: 0x30418; name inferred */
 		ee_load_rec_v41fe2();
 		ee_load_ds2_command_triplet();
 		ee_load_rec_xe092();
+#if MS43X != 2
 		ee_load_rec_v40492();
 		flash_tail_restore_call();
+#endif
 		ee_load_rec_xe1d4();
 		ee_load_coding_block();
 		ee_load_sa_diag();
@@ -558,9 +562,11 @@ uint8 ee_store_critical_recs(uint8 a) /* 430069: 0x3D6B2; name inferred */
             r = 3;
     } else {
         ee_store_engine_run_time();
+#if !defined(MS43X)
         ee_store_rec_v401df();
         immo_ee_write_a();
         ee_store_rec_xe2dc();
+#endif
         ee_store_rec_c6ffb2();
         i_FB69 = 1;
     }

@@ -12,6 +12,23 @@ from ms43x_cc import c166
 
 
 class Layout(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # The original tree is immutable during this suite. Compile each
+        # configuration once while still exercising layout on every build.
+        from functools import lru_cache
+        from unittest.mock import patch
+        import ms43x_variants as variants
+        compile_stock = variants.stock_units
+
+        @lru_cache(maxsize=4)
+        def cached(version, match):
+            return tuple(compile_stock(version, match))
+
+        mocked = patch.object(variants, 'stock_units', cached)
+        mocked.start()
+        cls.addClassCleanup(mocked.stop)
+
     def test_invalid_map(self):
         for text in ('', '1 L', '0 L\n0 C', '0 L\n10 F\n2 C', '0 L\n70000 C', '0 Q'):
             with self.subTest(text=text), self.assertRaises(ValueError):

@@ -1249,6 +1249,12 @@ extern const uint8 c_conf_n_hys_puc_dri; /* 430069: 0x70B24 */
 extern bit opst_start, opst_part_load, cfg_sa_diag_dis;
 extern void fmon_crank_req_latch(void), sched_init_step_gate(void), opstate_rpm_window_fsm(void), isa_speed_err_update(void), opstate_full_load_and_ac_step(void), opstate_mode_update(void),
 	load_model_airmass_calc(void), fuel_wall_film_trans_step(void), flt_env_box_update(uint8 *p), teg_model_update(void), sa_diag_flow_fsm(void);
+#ifdef MS43X
+extern void f_2A3A8(void), f_4430C(void), f_16B3A(void);
+#define ms43x_rev_limiter f_2A3A8
+#define boost_tick f_4430C
+#define sample_average f_16B3A
+#endif
 void sched_task_slow_diag(void) /* 430069: 0x3F2C0; name inferred */
 {
 #if SW_GEN >= 430056   /* 430037 has no fmon_crank_req_latch (see the FD72_10 bits-map note) */
@@ -1280,7 +1286,11 @@ void sched_task_slow_diag(void) /* 430069: 0x3F2C0; name inferred */
 		x_E422 = 0;
 		b_FDAC_6 = 0;
 	}
+#ifdef MS43X
+    ms43x_rev_limiter();
+#else
 	opstate_rpm_window_fsm();
+#endif
 	isa_speed_err_update();
 	i_FD98 = 0;
 	if (b_FD4E_1 || b_FD36_8)
@@ -1308,7 +1318,11 @@ void sched_task_slow_diag(void) /* 430069: 0x3F2C0; name inferred */
 			b_FD44_1 = 0;
 		}
 		if (!opst_start)
+#ifdef MS43X
+			boost_tick();  /* Includes load calculation. */
+#else
 			load_model_airmass_calc();
+#endif
 		fuel_wall_film_trans_step();
 		flt_env_box_update(&v_410D6);
 	}
@@ -1344,10 +1358,12 @@ void sched_task_slow_diag(void) /* 430069: 0x3F2C0; name inferred */
 			}
 		}
 	}
+#if !defined(MS43X)
 	if (cfg_sa_diag_dis)
 		teg_model_update();
 	if (cfg_sa_diag_dis && state_sa_diag < 5 && !opst_stop && !opst_start)
 		sa_diag_flow_fsm();
+#endif
 }
 
 /* sched_task_cyl_diag (037 f37_2FF32): task. Runs the per-cylinder steps fmon_misfire_cyl_diag / fmon_misfire_cyl_check, knk_diag_window_update, eng_rough_run_segment_calc when opst_idle,
@@ -1424,7 +1440,11 @@ void sched_init_step_gate(void) /* 430069: 0x580AC; name inferred */
 {
     engine_speed_calc();
     eng_load_calc();
+#ifdef MS43X
+    sample_average();
+#else
     if (cfg_sa_diag_dis) crlc_saf_calc();
+#endif
 }
 
 void sched_set_relay_hold_bit(void) /* 430069: 0x580BE; name inferred */

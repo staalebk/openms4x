@@ -24,14 +24,12 @@
 #define ignition_blend MEM8(0x8484)
 #define immo_cutout_flags_update() call(0x2FCE4)
 #define launch_active BIT(0xFDF8, 0)
-#define load_record() call(0x3D650)
 #define lv_er_delay_st BIT(0xFD2A, 13)
 #define map_sched_rr() call(0x433D8)
 #define n_max MEM8(0x83ED)
 #define n_max_max MEM8(0x83EE)
 #define no_lift_shift_active BIT(0xFDF8, 1)
 #define opst_puc BIT(0xFD2C, 12)
-#define pressure_sample MEM16(0xE312)
 #define ram_400BE MEM8(0x80BE)
 #define ram_40120 MEM8(0x8120)
 #define ram_403C0 MEM8(0x83C0)
@@ -44,10 +42,8 @@
 #define rpm_crank_vars_reset() call(0x1279C)
 #define sa_diag() call(0x3DEB6)
 #define sa_pump_relay_cmd BIT(0xFDCE, 12)
-#define sample_average() call(0x16B3A)
 #define select_lambda_variant() call(0x16D8A)
 #define select_load_reference() call(0x16B94)
-#define select_threshold() call(0x2A3A8)
 #define tia MEM8(0x8432)
 #define torque_control() call(0x3FCCC)
 #define update_mil() call(0x4B476)
@@ -61,12 +57,6 @@ BLOCK(0x1029A, dispatch_1029a)
 BLOCK(0x10B32, dispatch_10b32)
 {
     return resume_long(0x10C48);
-}
-
-BLOCK(0x127D2, dispatch_127d2)
-{
-    pressure_sample = ZEROS;
-    return;
 }
 
 BLOCK(0x17622, dispatch_17622)
@@ -237,11 +227,6 @@ BLOCK(0x30224, dispatch_30224)
     reset_ignition_flags();
 }
 
-BLOCK(0x30444, dispatch_30444)
-{
-    load_record();
-}
-
 BLOCK(0x339EA, dispatch_339ea)
 {
     r14 = (s8)cam_blend;
@@ -299,16 +284,6 @@ BLOCK(0x3DF5A, dispatch_3df5a)
     if (flags.equal) return resume_long(0x3E090);
 }
 
-BLOCK(0x3F31A, dispatch_3f31a)
-{
-    select_threshold();
-}
-
-BLOCK(0x3F41C, dispatch_3f41c)
-{
-    return;
-}
-
 BLOCK(0x40C24, dispatch_40c24)
 {
     return resume_long(0x40D08);
@@ -342,12 +317,6 @@ BLOCK(0x55830, dispatch_55830)
 BLOCK(0x55924, dispatch_55924)
 {
     fn_4b4b8();
-}
-
-BLOCK(0x580B4, dispatch_580b4)
-{
-    sample_average();
-    return;
 }
 
 BLOCK(0x58754, dispatch_58754)

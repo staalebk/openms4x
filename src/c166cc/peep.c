@@ -248,7 +248,8 @@ static void scoped_markers(Lines *L) {
     }
 }
 
-char **cc_peephole(char **lines, int *n) {
+char **cc_peephole(char **lines, int *n, int org) {
+    int keep_return = cc_match_option(org, "shared-return");
 
     Lines L;
     int guard = 0;
@@ -449,7 +450,7 @@ char **cc_peephole(char **lines, int *n) {
                     }
                 }
             }
-            if (!strncmp(t, "jmpr cc_UC, _L", 14)) {
+            if (!keep_return && !strncmp(t, "jmpr cc_UC, _L", 14)) {
                 const char *dest = t + 12;
                 const char *nxts;
                 char nb[512];
@@ -869,7 +870,7 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
 
 void cc_long_bit_labs(char **lines, int n, int org, Map *out) {
     int n1 = n, n2 = 0, n3 = 0, i;
-    char **a = cc_peephole(lines, &n1);
+    char **a = cc_peephole(lines, &n1, org);
     char **b = cc_merge_extr(a, n1, &n2);
     char **c = cc_relax(b, n2, org, &n3);
     for (i = 0; i + 1 < n3; i++) {
@@ -984,7 +985,7 @@ int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *le
     char **a, **b, **c;
     Lines L;
     int attempt;
-    a = cc_peephole(lines, &n1);
+    a = cc_peephole(lines, &n1, org);
     b = cc_merge_extr(a, n1, &n2);
     c = cc_relax(b, n2, org, &n3);
     lines_init(&L);

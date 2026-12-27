@@ -158,6 +158,10 @@ uint16 hw_key_debounce_step(void) /* 430069: 0x119D6 */
 }
 
 /* Reset engine speed (n_32, n_engine) and cranking-angle accumulators. */
+#ifdef MS43X
+extern uint16 x_E312;
+#define pressure_sample x_E312
+#endif
 void rpm_crank_vars_reset(void) /* 430069: 0x1279C */
 {
     sint16 i;
@@ -172,6 +176,9 @@ void rpm_crank_vars_reset(void) /* 430069: 0x1279C */
     x_E0F6 = 0xFFFF;
     v_40083 = 0;
     eng_rpm_accel = 0;
+#ifdef MS43X
+    pressure_sample = 0;
+#endif
 }
 
 void rpm_crank_vars_reset_cb(void) /* 430069: 0x127D4 */ { rpm_crank_vars_reset(); }

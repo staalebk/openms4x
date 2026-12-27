@@ -42,6 +42,14 @@ static int has(const char *options, const char *key) {
     return strstr(options,cc_strf(" %s ",key)) != NULL;
 }
 
+int cc_match_option(int org, const char *key) {
+    if (!count) return 0;
+    const char *name = cc_strf("f_%05X", org);
+    for (int i=0; i<count; i++)
+        if (eq(policies[i].symbol,name)) return has(policies[i].options,key);
+    return 0;
+}
+
 static Ins parse(const char *s) {
     s += strspn(s," \t");
     if (*s==';' || !*s) return none;
@@ -223,7 +231,7 @@ char **cc_schedule(const char *name, char **lines, int *size) {
     const char *opts=NULL;
     for (int i=0; i<count; i++)
         if (eq(policies[i].symbol,name)) opts=policies[i].options;
-    if (!opts) return lines;
+    if (!opts || eq(opts," shared-return ")) return lines;
 
     /* Pad lookahead with empty instructions. Never inspect another function. */
     Ins *p=cc_alloc((*size+10)*sizeof *p);

@@ -571,7 +571,8 @@ typedef struct FileResult {
 } FileResult;
 FileResult cc_compile_file(const char *path, const char *only);
 
-char **cc_peephole(char **lines, int *n);
+int cc_match_option(int org, const char *key);
+char **cc_peephole(char **lines, int *n, int org);
 char **cc_merge_extr(char **lines, int n, int *nout);
 char **cc_relax(char **lines, int n, int org, int *nout);
 void cc_long_bit_labs(char **lines, int n, int org, Map *out);

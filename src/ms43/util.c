@@ -430,7 +430,11 @@ void flash_tab_noop_hook(void) /* 430069: 0x3D6B0 */ { }
 /* Push event code TASKQ_CODE_2E onto the 32-entry task_q_med_buf task ring buffer when enabled. */
 void task_ring_push_2e(void) /* 430069: 0x3EFEC */
 {
-    if (sa_diag_ee_ready && !cfg_sa_diag_dis && !(sa_diag_active && flag_sa_diag_done) && !opst_stop &&
+    if (sa_diag_ee_ready &&
+#ifndef MS43X
+        !cfg_sa_diag_dis &&
+#endif
+        !(sa_diag_active && flag_sa_diag_done) && !opst_stop &&
         (eol_test_mode == 2 || x_E35C == &lam_2_bitword_1))
     {
         task_q_med_buf[task_q_med_wr] = TASKQ_CODE_2E;

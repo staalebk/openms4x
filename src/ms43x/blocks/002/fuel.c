@@ -62,8 +62,3 @@ loc_3d464:
     if (rl6 == 0x80) return resume(0x3D476);
     if (pvs_at_full_load_threshold) return resume(0x3D478);
 }
-
-BLOCK(0x3D6FE, fuel_3d6fe)
-{
-    return resume(0x3D7A4);
-}

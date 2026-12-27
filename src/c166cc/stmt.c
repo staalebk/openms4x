@@ -504,7 +504,90 @@ static int try_cmpi(Gen *g, Node *nxt, Node *cond, const char *top, const char *
     return 1;
 }
 
+/* Select among calls assigning one nonvolatile byte. Emit the fallback
+ * first, then share identical argument loads, calls and stores at the join.
+ * Only straight-line call arms are eligible for suffix sharing. */
+static int call_choice(Gen *g, Node *s) {
+    Node *arms[9], *it = s;
+    char *labels[8], *join, *tail;
+    int n = 0, start[9], end[9];
+    const char *dest = NULL;
+    while (nk(it, NK_If) && n < 8) {
+        if (!nk(it->cond, NK_ID)) return 0;
+        arms[n++] = only_stmt(it->iftrue);
+        it = it->iffalse;
+    }
+    if (n < 2 || !it) return 0;
+    arms[n] = only_stmt(it);
+    for (int i = 0; i <= n; i++) {
+        Node *a = arms[i];
+        if (!nk(a, NK_Assignment) || strcmp(a->op, "=") ||
+            !nk(a->lvalue, NK_ID) || !nk(a->rvalue, NK_FuncCall)) return 0;
+        if (!dest) dest = a->lvalue->name;
+        if (strcmp(a->lvalue->name, dest)) return 0;
+    }
+    Var *var = g_lookup(g, dest);
+    if (!var || strcmp(var->where, "mem") || !var->ty ||
+        var->ty->size != 1 || var->ty->is_vol) return 0;
+    for (int i = 0; i < n; i++, s = s->iffalse) {
+        labels[i] = g_newlab(g);
+        g_cond(g, s->cond, labels[i], 1, NULL);
+    }
+    join = g_newlab(g);
+    tail = g_newlab(g);
+    int base = g->nout;
+    for (int i = 0; i <= n; i++) {
+        cache_clear(g);
+        g->has_flags = 0;
+        start[i] = g->nout;
+        g_stmt(g, arms[i]);
+        end[i] = g->nout;
+    }
+    char **body = cc_alloc((g->nout - base) * sizeof(*body));
+    memcpy(body, g->out + base, (g->nout - base) * sizeof(*body));
+    g->nout = base;
+    /* Match suffixes in generated operands. Never merge control flow. */
+    int common = 0;
+    for (;;) {
+        const char *line = NULL;
+        int i;
+        for (i = 0; i < n; i++) {
+            if (end[i] - start[i] <= common) break;
+            const char *t = body[end[i] - base - common - 1];
+            if (line && strcmp(line, t)) break;
+            line = t;
+            t += strspn(t, " \t");
+            if (strncmp(t, "mov", 3) && strncmp(t, "calls ", 6)) break;
+        }
+        if (i < n) break;
+        common++;
+    }
+    int store = common && end[n] > start[n] &&
+        !strcmp(body[end[0]-base-1], body[end[n]-base-1]) &&
+        strstr(body[end[n]-base-1], "movb [") && strstr(body[end[n]-base-1], ", rl4");
+    for (int j = start[n]; j < end[n] - store; j++) g_out_raw(g, body[j-base]);
+    g_emitf(g, "jmpr cc_UC, %s", join);
+    for (int i = 0; i < n; i++) {
+        g_label(g, labels[i]);
+        for (int j = start[i]; j < end[i] - common; j++) g_out_raw(g, body[j-base]);
+        if (i+1 < n) g_emitf(g, "jmpr cc_UC, %s", tail);
+    }
+    g_label(g, tail);
+    for (int j = end[0] - common; j < end[0] - store; j++) g_out_raw(g, body[j-base]);
+    g_label(g, join);
+    cache_clear(g);
+    g->has_flags = 0;
+    if (store) {
+        g_out_raw(g, body[end[0]-base-1]);
+        cache_put_var(g, 4, dest, 1, NULL, NULL);
+    }
+    return 1;
+}
+
+
 static void s_if(Gen *g, Node *s) {
+    extern int cc_ms43x_version;
+    if (cc_ms43x_version && call_choice(g, s)) return;
     Node *body = only_stmt(s->iftrue);
     char *lf;
     if (nk(body, NK_Break) && !s->iffalse && g->brk) {

@@ -30,7 +30,7 @@ def layout(version):
     return functions, bindings
 
 
-def stock_units(version):
+def stock_units(version, match):
     functions, bindings = layout(version)
     tables = {}
     with (CACHE / 'coverage.tsv').open() as stream:
@@ -42,6 +42,10 @@ def stock_units(version):
                     tables[name] = int(row['size'])
 
     args = []
+    if match:
+        args.append('--abi=ms43x')
+        for group in ('common', version):
+            args.extend(['--match-plan', ROOT / f'link/ms43x/{group}.ccplan'])
     for name, address in bindings.items():
         args.extend(['--bind-address', f'{name}:{address:X}'])
     with stub_workspace() as work:
@@ -76,8 +80,8 @@ def stock_units(version):
         yield bindings[name], struct.pack(f'<{len(entries)}H', *entries)
 
 
-def add_stock_units(version, units):
-    for addr, code in stock_units(version):
+def add_stock_units(version, units, match):
+    for addr, code in stock_units(version, match):
         if not code or addr in units:
             raise ValueError(f'duplicate or empty C unit at {addr:05X}')
         units[addr] = code

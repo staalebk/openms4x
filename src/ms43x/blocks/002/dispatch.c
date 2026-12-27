@@ -9,7 +9,6 @@
 #define c_t_ti_ad_1 MEM16(0x090E)
 #define c_tco_min_ch_3 MEM8(0x0CF8)
 #define cam_blend MEM8(0x8486)
-#define can_i_f8dc_status_check() call(0x45C80)
 #define cps_flow_map_lookup() call(0x20944)
 #define curve_byte() call(0x50262)
 #define ee_load_rec_bfd9c() call(0x55F58)
@@ -59,7 +58,6 @@
 #define sys_powerup_state_init() call(0x30030)
 #define t_iga_ch MEM16(0xE3CE)
 #define tco MEM8(0x8433)
-#define update_boost() call(0x4430C)
 #define update_warmup() call(0x3E162)
 
 BLOCK(0x1DB6A, dispatch_1db6a)
@@ -186,11 +184,6 @@ BLOCK(0x302E8, dispatch_302e8)
     fn_4b544();
 }
 
-BLOCK(0x30438, dispatch_30438)
-{
-    if (!flag_FD1A_12) return resume(0x304BC);
-}
-
 BLOCK(0x32ECC, dispatch_32ecc)
 {
     update_warmup();
@@ -216,20 +209,9 @@ BLOCK(0x3487C, dispatch_3487c)
     update_warmup();
 }
 
-BLOCK(0x3D702, dispatch_3d702)
-{
-    return resume(0x3D7A4);
-}
-
 BLOCK(0x3F218, dispatch_3f218)
 {
     return;
-}
-
-BLOCK(0x3F39E, dispatch_3f39e)
-{
-    update_boost();
-    can_i_f8dc_status_check();
 }
 
 BLOCK(0x433DE, dispatch_433de)

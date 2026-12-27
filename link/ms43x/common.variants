@@ -1,6 +1,15 @@
 # 430069  MS43X  translation unit (- binds calls to an existing entry)
+1279C    1279C   hw_init.c
 2BBB4    2BBB4   ignition.c
 2BE92    2BE92   util.c
 2C27C    2D442   util.c
+2C2E0    2C2AE   ignition.c
+30418    30418   eeprom.c
 3B518    3BB62   -
+3D6B2    3D6B2   eeprom.c
+3EFEC    3EFEC   util.c
+3F2C0    3F2C0   scheduler.c
+580AC    580AC   scheduler.c
 58504    58504   vanos.c
+58FB2    3D650   eeprom_rec0.c
+58FE0    3D67E   eeprom_rec0.c

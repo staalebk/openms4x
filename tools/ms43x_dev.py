@@ -36,7 +36,7 @@ def development_units(version, slots):
             bodies[moves[start]] = code
             code = unit['entry']
         units[start] = code.ljust(slots[start], b'\xff')
-    add_stock_units(version, units)
+    add_stock_units(version, units, match=False)
     ms43x_blocks.compile_blocks(version, units, match=False)
     return units, bodies, moves
 

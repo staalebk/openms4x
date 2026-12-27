@@ -195,6 +195,25 @@ extern bit b_FD98_7, b_FD98_10, b_FD98_11, b_FD98_13;
 
 extern uint8 v_s8_40A91;
 
+#ifdef MS43X
+extern sint8 v_s8_40484;
+#define idle_ignition_blend v_s8_40484
+#define part_ignition_blend v_s8_40484
+#else
+#define idle_ignition_blend v_s8_4020A
+#define part_ignition_blend v_s8_4020B
+#endif
+
+#ifdef MS43X
+extern const uint8 c_71330, c_71331, c_71338, c_71339, c_7133F, c_71340;
+#define c_lc_iga_ofs_e85   c_71330
+#define c_lc_iga_ofs_ron98 c_71331
+#define c_nls_iga_ofs_e85   c_71338
+#define c_nls_iga_ofs_ron98 c_71339
+#define c_ral_iga_ofs_e85   c_7133F
+#define c_ral_iga_ofs_ron98 c_71340
+#endif
+
 #define CTR(x)  ((uint16)(x) - 0x80)
 #define TICK5   (cyl_period_ticks[cyl_idx_cur] >> (uint8)(5 - v_40425))
 
@@ -240,14 +259,17 @@ void ign_angle_ramp_limit(void) /* 430069: 0x2C2E0; 430037: f37_307DC */
 #endif
         break;
         case 2:
+#ifndef MS43X
             if (vanos_bank_a_state == 3)
                 igab_ivvt = tab_dmap_ww_u8(c_6C7E8, n_engine, ram_maf_iga);
             else if (vanos_bank_a_state != 2)
                 igab_ivvt = tab_dmap_ww_u8(c_6C7F4, n_engine, ram_maf_iga);
-            else {
+            else
+#endif
+            {
                 tab_axis_x_u16(ldpm_n_2, n_engine);
                 tab_axis_y_u16(ldpm_maf_iga_3, ram_maf_iga);
-                igab_ivvt = lerp_u8_q5(tab_map_u8(ip_iga_tco_1_is_ivvt__n__maf), tab_map_u8(ip_iga_tco_2_is_ivvt__n__maf), v_s8_4020A);
+                igab_ivvt = lerp_u8_q5(tab_map_u8(ip_iga_tco_1_is_ivvt__n__maf), tab_map_u8(ip_iga_tco_2_is_ivvt__n__maf), idle_ignition_blend);
             }
             acc = igab_ivvt + CTR(ov_iga_tco_is) + CTR(iga_tia_tco_is) + CTR(v_401D2);
 #if SW_GEN >= 430055
@@ -314,20 +336,33 @@ corr_done:
 #else
             if (!b_FD2C_4) {
 #endif
+#ifndef MS43X
                 if (vanos_bank_a_state != 3) {
                     if (vanos_bank_a_state != 2)
                         igab_ivvt = tab_dmap_ww_u8(c_6C80C, n_engine, ram_maf_iga);
                     else {
+#endif
                     tab_axis_x_u16(ldpm_n_14, n_engine);
                     tab_axis_y_u16(ldpm_maf_iga_2, ram_maf_iga);
                     rate = tab_map_u8(ip_iga_ron_98_pl_ivvt__n__maf);
                     v_401C8 = (uint16)muldiv_s16_sat(fac_ron_ad_hi, (uint16)tab_map_u8(ip_iga_ron_91_pl_ivvt__n__maf) - (uint8)rate, 0xFF) + rate;
-                    igab_ivvt = lerp_u8_q5(tab_map_u8(ip_iga_tco_1_pl_ivvt__n__maf), v_401C8, v_s8_4020B);
+                    igab_ivvt = lerp_u8_q5(tab_map_u8(ip_iga_tco_1_pl_ivvt__n__maf), v_401C8, part_ignition_blend);
+#ifndef MS43X
                     }
                 } else
                     igab_ivvt = tab_dmap_ww_u8(c_6C800, n_engine, ram_maf_iga);
+#endif
             }
-            iga_tia_tco = scale_centered_u8(tab_dmap_bb_u8((uint16)c_6C774, n_32, HI_BYTE(ram_maf_iga)), ov_fac_tia_tco);
+#ifdef MS43X
+            if (launch_active)
+                iga_tia_tco = lerp_u8_q5(c_lc_iga_ofs_e85, c_lc_iga_ofs_ron98, ignition_blend);
+            else if (no_lift_shift_active)
+                iga_tia_tco = lerp_u8_q5(c_nls_iga_ofs_e85, c_nls_iga_ofs_ron98, ignition_blend);
+            else if (rolling_antilag_active)
+                iga_tia_tco = lerp_u8_q5(c_ral_iga_ofs_e85, c_ral_iga_ofs_ron98, ignition_blend);
+            else
+#endif
+                iga_tia_tco = scale_centered_u8(tab_dmap_bb_u8((uint16)c_6C774, n_32, HI_BYTE(ram_maf_iga)), ov_fac_tia_tco);
             acc = igab_ivvt + CTR(iga_tia_tco);
             if (acc >= 0x8000)
                 v_401C5 = 0;

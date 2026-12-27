@@ -85,8 +85,3 @@ BLOCK(0x3EEEE, adaptation_3eeee)
 {
     idle_slots(1);
 }
-
-BLOCK(0x3EFEC, adaptation_3efec)
-{
-    if (!sa_diag_ee_ready) return resume(0x3F03E);
-}

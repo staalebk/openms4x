@@ -22,7 +22,6 @@
 #define opst_stop BIT(0xFD2C, 7)
 #define ram_403F1 MEM8(0x83F1)
 #define select_threshold() call(0x2A3A8)
-#define update_boost() call(0x4430C)
 
 BLOCK(0x26A10, dispatch_26a10)
 {
@@ -89,11 +88,6 @@ BLOCK(0x33C00, dispatch_33c00)
     r14 = (s8)cam_blend;
     r13 = restore();
     blend();
-}
-
-BLOCK(0x3F39E, dispatch_3f39e)
-{
-    update_boost();
 }
 
 BLOCK(0x433DE, dispatch_433de)

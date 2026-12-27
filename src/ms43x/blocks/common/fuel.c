@@ -4,10 +4,6 @@
 #define c_lam_mv_dif_cp_fl MEM16(0x0712)
 #define c_n_max_cp_fl MEM8(0x0BF4)
 #define c_n_min_fl MEM8(0x0C12)
-#define ee_read_block(a, b, c) invoke(0x3D7B0, a, b, c)
-#define ee_u16_seq_check(a, b) invoke(0x3DD3C, a, b)
-#define ee_write_block(a, b, c) invoke(0x3D918, a, b, c)
-#define eng_run_time_ee MEM16(0x8824)
 #define flag_FD34_10 BIT(0xFD34, 10)
 #define fn_5194c() call(0x5194C)
 #define lam_mv_dif_cp MEM16(0x8C5E)
@@ -16,7 +12,6 @@
 #define pvs_at_full_load_threshold BIT(0xFD42, 13)
 #define stoich_afr MEM8(0x91B8)
 #define afr_target MEM8(0x91B9)
-#define store_engine_runtime() call(0x3D67E)
 #define ti_fl MEM16(0x91A0)
 
 BLOCK(0x3D3E2, fuel_3d3e2)
@@ -54,50 +49,4 @@ loc_3d4d4:
     r13 -= ti_fl;
     fn_5194c();
     afr_target = rl4;
-}
-
-BLOCK(0x3D650, read_engine_runtime)
-{
-    save(r9);
-    r9 = 0xF9C0;
-    ee_read_block(0, 6, 1);
-    if (rl4 != 1) goto loc_3d676;
-    ee_u16_seq_check(r9, 1);
-    if (rl4 != 1) goto loc_3d676;
-    eng_run_time_ee = MEM16(r9);
-    goto loc_3d67a;
-loc_3d676:
-    eng_run_time_ee = ZEROS;
-loc_3d67a:
-    r9 = restore();
-    return;
-}
-
-BLOCK(0x3D67E, write_engine_runtime)
-{
-    save(r9);
-    r9 = 0xF9C0;
-    r4 = r9;
-    MEM16(r4) = eng_run_time_ee;
-    r4 = eng_run_time_ee + 1;
-    MEM16(r9 + 0x0002) = r4;
-    r4 = eng_run_time_ee + 2;
-    MEM16(r9 + 0x0004) = r4;
-    ee_write_block(0, 6, 1);
-    r9 = restore();
-}
-
-BLOCK(0x3D6C4, fuel_3d6c4)
-{
-    return resume(0x3D6D8);
-}
-
-BLOCK(0x3D6C8, fuel_3d6c8)
-{
-    return resume(0x3D6D8);
-}
-
-BLOCK(0x3D6CA, fuel_3d6ca)
-{
-    store_engine_runtime();
 }
