@@ -66,4 +66,12 @@ extern u16 restore(void);
 extern void interrupt_return(void), idle_slots(u16);
 extern void compare8(u8, u8), compare16(u16, u16);
 extern void update_low(volatile u16 *, u8, u8), update_high(volatile u16 *, u8, u8);
+#else
+typedef unsigned char u8;
+typedef signed char s8;
+typedef unsigned int u16;
+typedef signed int s16;
+typedef unsigned long u32;
+typedef signed long s32;
+#define BLOCK(address, name) void block_##name##_##address(void)
 #endif

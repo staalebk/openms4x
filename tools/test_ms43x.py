@@ -8,6 +8,7 @@ import unittest
 
 import ms43x as x
 import ms43x_blocks as blocks
+from ms43x_cc import c166
 
 
 class Layout(unittest.TestCase):
@@ -29,7 +30,7 @@ class Layout(unittest.TestCase):
                 x.link(spans, base, units, local)
 
     def test_reuse_instruction_boundaries(self):
-        data = b''.join(blocks.c166.assemble(['mov r4, [0xE0E4]', 'rets'], 0).values())
+        data = b''.join(c166.assemble(['mov r4, [0xE0E4]', 'rets'], 0).values())
         with tempfile.TemporaryDirectory() as tmp:
             coverage = Path(tmp) / 'stock.tsv'
             coverage.write_text('start\tsize\tclass\tobject\tlang\tverified\n'

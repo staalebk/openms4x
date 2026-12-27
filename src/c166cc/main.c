@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern int cc_blocks(void);
 extern int cc_build_image(const char *out, const char *dir);
 extern int cc_build_units(const char *dir);
 extern void sym_load_dir(const char *dir);
@@ -19,6 +20,7 @@ int main(int argc, char **argv) {
     FileResult fr;
     int i, a;
     flags_load();
+    if (argc == 2 && !strcmp(argv[1], "--blocks")) return cc_blocks();
     for (a = 1; a < argc; a++) {
         if (strcmp(argv[a], "--dpp") == 0 && a + 1 < argc) {
             cc_opt_add_dpp(NULL, argv[++a]);
