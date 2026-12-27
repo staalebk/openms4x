@@ -53,6 +53,64 @@ extern uint16 mul_u16_shr13_sat(uint16 a, uint16 b);
         mul_u16_q15_sat(tab_map_u16(m_hi), nr_ip_maf_fraction * v_40403), \
         mul_u16_q15_sat(tab_map_u16(m_lo), (0xFF - nr_ip_maf_fraction) * v_40403)))
 
+#ifdef MS43X
+extern const uint8 c_conf_load;
+extern uint16 pressure_sample;
+extern uint16 calculate_airflow(void); /* 430069: 0x3B8D2 */
+#define modeled_flow x_E340
+
+/* Keep the sample history in both the pressure and modeled paths. */
+#define SHIFT_PRESSURE_HISTORY() { \
+    map_prev_4 = map_prev_3; \
+    map_prev_3 = map_prev_2; \
+    map_prev_2 = map_prev_1; \
+    map_prev_1 = map_; \
+}
+
+/* The release inlines the same manifold update in both MAF paths. */
+#define UPDATE_MANIFOLD(t) { \
+    maf_kgh_delta = sub_u16_s16_sat(maf_kgh, muldiv_u16_sat(maf, n_engine, 0x4000) >> 1); \
+    if (b_FD2C_9 || b_FD2C_11) { \
+        if (map_grd >= 0) \
+            t = T_4C90; \
+        else \
+            t = T_4C78; \
+    } else { \
+        if (map_grd >= 0) \
+            t = T_4C84; \
+        else \
+            t = T_4C6C; \
+    } \
+    t = tab_dmap_bb_u16(t, n_32, maf_mes_hi); \
+    map_delta = f_516E8(f_51516(((uint16)tia + 0x012C) << 6, maf_kgh_delta, t), \
+                      cyl_period_ticks[cyl_idx_cur] << v_40425); \
+    SHIFT_PRESSURE_HISTORY(); \
+    map_ = f_5114A(map_, map_delta); \
+}
+#endif
+
+/* MS43X splits the pressure-gradient and air-mass calculation out of
+ * the stock function. Its caller uses the returned TPS fallback load. */
+#ifdef MS43X
+extern uint16 scale_ratio(uint16 a, uint16 b, uint16 divisor); /* 430069: 0x16B82 */
+extern uint32 divmod_u32_u16(uint32 num, uint16 den);
+extern const uint16 c_eng_disp; /* 430069: 0x70756 */
+extern const uint16 ve_table_offsets[8]; /* 430069: 0x6CCE4 */
+#define ldpm_ve_map (0x001D3E60UL)
+#define ldpm_ve_n (0x001D3E82UL)
+/* The far map descriptor is assembled from a dynamic offset and fixed page. */
+extern uint16 tab_map_by_page(uint16 offset, uint16 page); /* 430069: 0x50168 */
+extern void tab_axis_y_u16(uint32 tab, uint16 value);
+#define VE_TABLE(offset) tab_map_by_page(offset, 0x1F)
+/* divmod returns the quotient in the high word and the remainder in the low word. */
+#define QUOTIENT(num, den) ((uint16)(divmod_u32_u16(num, den) >> 16))
+
+uint16 calculate_airflow(void) /* 430069: 0x3B8D2 */
+{
+    uint8 index;
+    const uint16 *table;
+    uint16 ve, speed;
+#else
 /* Main engine load and cylinder air-mass model calculation. */
 void load_model_airmass_calc(void) /* 430069: 0x3B5DA */
 {
@@ -87,6 +145,7 @@ void load_model_airmass_calc(void) /* 430069: 0x3B5DA */
     map_prev_2 = map_prev_1;
     map_prev_1 = map_;
     map_ = f_5114A(map_, map_delta);
+#endif
     map_grd_prev = map_grd;
     if (!b_FD48_0)
         map_grd = sub_u16_s16_sat(map_ >> 1, map_prev_4 >> 1);
@@ -124,6 +183,27 @@ void load_model_airmass_calc(void) /* 430069: 0x3B5DA */
         }
     }
 
+#ifdef MS43X
+    tab_axis_x_u16(ldpm_ve_map, map_);
+    tab_axis_y_u16(ldpm_ve_n, n_engine);
+    /* The selector is one-based. Zero wraps to 255 and selects the last map. */
+    index = nr_ip_maf_index - 1;
+    if (index > 7) index = 7;
+    table = &ve_table_offsets[index];
+    if (index < 7) {
+        ve = add_u16_sat(
+            mul_u16_q15_sat(VE_TABLE(table[1]), nr_ip_maf_fraction * 128),
+            mul_u16_q15_sat(VE_TABLE(table[0]), (255 - nr_ip_maf_fraction) * 128));
+    } else {
+        ve = VE_TABLE(table[0]);
+    }
+
+    ve = scale_ratio(c_eng_disp, ve, 1024);
+    speed = scale_ratio(n_engine, 1515, 32768);
+    modeled_flow = QUOTIENT((uint32)scale_ratio(QUOTIENT(map_, 10), ve, 1024) * speed,
+                             (uint16)tia + 300);
+    maf = mul_u16_q15_sat(div_frac_u16_sat(modeled_flow >> 1, n_engine), maf_tco_cor * 256);
+#else
     tab_axis_x_u16(ldpm_map_1, map_);
     tab_axis_y_u8(ldpm_n_32_10, n_32);
     switch (nr_ip_maf_index) {
@@ -138,19 +218,64 @@ void load_model_airmass_calc(void) /* 430069: 0x3B5DA */
     }
 
     x_E340 = muldiv_u16_sat(maf, n_engine, 0x8000) >> 1;
+#endif
     pq_main_col = div_frac_u8_sat(map_, amp_mes);
     pq_turb_sys = div_frac_u8_sat(sub_u16_sat((uint16)pq_main_col + fac_pq_isa, 0x0100), fac_pq_isa);
     x_E31A = tab_curve_near_u16(T_4C9C, pq_turb_sys);
     maf_add_isa_sub_diag = muldiv_u16_sat(v_406AA, x_E31A, n_engine);
+#ifdef MS43X
+    maf_sub_diag_ivvt = add_u16_sat((!b_FD14_9 || !b_FD14_10) ?
+        tab_dmap_bw_u16(T_4CC8, n_32, tps_av_prj) :
+        (uint16)tab_dcurve_b_u8(T_4CC0, n_32) << 8, maf_add_isa_sub_diag);
+#else
     if (!b_FD14_9 || !b_FD14_10)
         maf_sub_diag_ivvt = add_u16_sat(tab_dmap_bw_u16(T_4CC8, n_32, tps_av_prj), maf_add_isa_sub_diag);
     else
         maf_sub_diag_ivvt = add_u16_sat((uint16)tab_dcurve_b_u8(T_4CC0, n_32) << 8, maf_add_isa_sub_diag);
 
+#endif
     maf_sub_diag = mul_u16_shr13_sat(maf_sub_diag_ivvt, fac_tqi_cor);
+#ifdef MS43X
+    return maf_sub_diag;
+}
+
+/* The caller owns the load history and the final transient corrections. */
+void load_model_airmass_calc(void)
+{
+    uint16 t, prev_load;
+
+    prev_load = maf;
+    if (!flt_maf_sensor) {
+        if (c_conf_load == 0) goto measured_pressure;
+        if (c_conf_load == 1) goto measured_flow;
+    }
+    goto substitute;
+measured_pressure:
+    SHIFT_PRESSURE_HISTORY();
+    map_ = pressure_sample;
+    calculate_airflow();
+    maf_mes = maf;
+    maf_kgh = modeled_flow;
+    goto load_ready;
+measured_flow:
+    maf_mes = x_E330;
+    maf_kgh = x_E32E;
+    UPDATE_MANIFOLD(t);
+    calculate_airflow();
+    goto load_ready;
+substitute:
+    maf_mes = maf_sub_diag;
+    /* The first scaling result is discarded in both releases.
+     * The pressure model still sees the previous maf_kgh. */
+    (void)(muldiv_u16_sat(maf_mes, n_engine, 0x4000) >> 1);
+    UPDATE_MANIFOLD(t);
+    maf_kgh = muldiv_u16_sat(calculate_airflow(), n_engine, 0x4000) >> 1;
+load_ready:
+#else
     if (b_FD42_6)
         maf_kgh = muldiv_u16_sat(maf_sub_diag, n_engine, 0x8000) >> 1;
 
+#endif
     maf_sub_ivvt = (uint8)(f_5114A(maf_sub_diag_ivvt,
         f_516E8(sub_u16_s16_sat(maf_mes, maf_sub_diag_ivvt), (uint16)tab_dcurve_b_u8(T_4CAC, maf_sub_diag >> 8) << 8)) >> 8);
     if (b_FD2C_11)

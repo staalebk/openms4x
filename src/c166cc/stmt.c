@@ -1165,6 +1165,14 @@ void g_stmt(Gen *g, Node *s) {
         break;
     case NK_BinaryOp:
     case NK_Cast:
+        /* Preserve a discarded shift of a call result, including the
+         * flag update from the shift in the original program. */
+        if (nk(s, NK_Cast) && nk(s->expr, NK_BinaryOp) &&
+            !strcmp(s->expr->op, ">>") && nk(s->expr->left, NK_FuncCall) &&
+            !strcmp(cc_type(s->to_type, g->typedefs)->kind, "void")) {
+            (void)g_expr(g, s->expr, 2, 4, 0);
+            break;
+        }
         if (!F.BITDISC) cc_raise("unsupported statement %s", nk_name(s->kind));
         bitdisc(g, s);
         break;

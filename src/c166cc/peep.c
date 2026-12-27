@@ -297,10 +297,30 @@ static void guard_result(Lines *l) {
     }
 }
 
+static const char *skip_ws(const char *s);
+/* A 32-bit result arrives in R5:R4. When the caller immediately passes
+ * the upper word to a second call there is no need to materialise a
+ * zero-extended 32-bit temporary. Both calls clobber R4 and R5. */
+static void pass_high_word(Lines *l) {
+    for (int i=1;i+5<l->n;i++) {
+        const char *t[7];
+        for (int j=0;j<7;j++) t[j]=skip_ws(l->s[i+j-1]);
+        if (strncmp(t[0],"calls ",6) || strcmp(t[1],"mov r4, r5") ||
+            strcmp(t[2],"mov r5, [0xFF1C]") || strcmp(t[3],"mov r12, r4") ||
+            strncmp(t[4],"mov r13, r",10) || strlen(t[4])!=11 || !strchr("6789",t[4][10]) ||
+            strncmp(t[5],"mov r14, #",10) || strncmp(t[6],"calls ",6)) continue;
+        lines_del(l,i);
+        lines_del(l,i);
+        free(l->s[i]);
+        l->s[i]=sdup("    mov r12, r5");
+    }
+}
+
 char **cc_peephole(char **lines, int *n, int org) {
     int local_returns = cc_match_option(org, "local-returns");
     int keep_return = cc_match_option(org, "shared-return");
     int keep_jumps = cc_match_option(org, "keep-jumps");
+    int keep_bit_jumps = cc_match_option(org, "keep-bit-jumps");
 
     Lines L;
     int guard = 0;
@@ -312,6 +332,7 @@ char **cc_peephole(char **lines, int *n, int org) {
         /* Keep nearby returns in development builds so a short bit test
          * need not expand into a jump to a distant epilogue. */
         if (!cc_ms43x) local_returns = 1;
+        pass_high_word(&L);
         share_tails(&L);
     }
     for (;;) {
@@ -354,7 +375,7 @@ char **cc_peephole(char **lines, int *n, int org) {
             if (F.BITTHR && parse_br(t, kind, op, lab)) {
                 int bitjump = !strcmp(kind, "jb") || !strcmp(kind, "jnb") ||
                               (!strcmp(kind, "jmpr") && !strncmp(op, "cc_", 3));
-                if (bitjump && !keep_jumps) {
+                if (bitjump && !keep_jumps && (!keep_bit_jumps || !strcmp(kind,"jmpr"))) {
                     char pv[512], pk[8], pop[64], plab[64];
                     const char *nxts;
                     char nb[512];
@@ -450,7 +471,7 @@ char **cc_peephole(char **lines, int *n, int org) {
                         break;
                     }
                 }
-                if (bitjump && !keep_jumps) {
+                if (bitjump && !keep_jumps && (!keep_bit_jumps || !strcmp(kind,"jmpr"))) {
                     char k2[8], op2[64], lab2[64];
                     if (parse_br(nb, k2, op2, lab2) && !strcmp(k2, "jmpr") && !strcmp(op2, "cc_UC")) {
                         int suppress = F.KNOTHR && !strcmp(kind, "jmpr") && !strcmp(op, "cc_UC") &&

@@ -28,3 +28,5 @@ f_433D8 guard-result
 f_10000 reload-byte
 f_2A3A8 tail-call join-return [0xE3B0]=r6
 f_3D3AA caller-frame rl6=rl4 r9=r6 direct-word bit-limit=180 local-returns gap=3D608:72
+f_3B50A keep-bit-jumps select-arg rotate-copies save-pair reload-arg
+f_3B8D2 caller-frame rl6=rl4 live-input word-vector join-arg wide-result pair-product mul-scale split-arg reload-first

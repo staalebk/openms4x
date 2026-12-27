@@ -240,6 +240,75 @@ static void spills(Ins *t, const char *opts) {
     }
 }
 
+/* The caller has already placed the first input in the result register.
+ * Use a different scratch register for the intervening memory copy. */
+static void live_input(Ins *p,int n) {
+    if (n<4 || !eq(p[0].op,"mov") || !eq(p[0].a,"r4") ||
+        !eq(p[1].op,"mov") || !eq(p[1].b,"r4") || !eq(p[2].op,"jb") ||
+        !eq(p[3].op,"mov") || !eq(p[3].a,"r12")) cc_raise("expected live input");
+    bind(p,2,"r4","r5");
+    p[3].b="r4";
+}
+
+/* Narrow index, word-vector address and two adjacent reads. The index
+ * stays in RL4 until the bounds test and R6 then holds the address. */
+static void word_vector(Ins *p,int n) {
+    for (int i=0;i+4<n;i++) {
+        Ins *t=p+i;
+        if (eq(t->op,"movb") && eq(t->a,"rl4") && t->b[0]=='[' &&
+            eq(t[1].op,"subb") && eq(t[1].a,"rl4"))
+            *t=ins("movbz","r4",t->b);
+        if (is(t[0],"movbz","r4","rl4") && is(t[1],"shl","r4","#1") &&
+            eq(t[2].op,"mov") && eq(t[2].a,"r5") && t[2].b[0]=='#' &&
+            is(t[3],"add","r5","r4") && is(t[4],"mov","r9","r5")) {
+            t[0].a=t[1].a="r6";
+            t[2]=ins("add","r6",t[2].b);
+            t[3]=t[4]=none;
+            for (int k=i+5;k<n;k++)
+                if (!strncmp(p[k].b,"[r9",3)) p[k].b=cc_strf("[r6%s",p[k].b+3);
+            return;
+        }
+    }
+    cc_raise("expected word vector address");
+}
+
+/* Branch arms that leave a word in R4 can pass it straight to the
+ * common call. Save the result in the now-free address register. */
+static void join_argument(Ins *p,int n) {
+    for (int i=0;i+5<n;i++) {
+        Ins *t=p+i;
+        if (!is(t[0],"mov","r8","r4") || !label(t[1]) || !eq(t[2].op,"mov") ||
+            !eq(t[2].a,"r12") || !is(t[3],"mov","r13","r8")) continue;
+        for (int k=i-1;k>=0;k--) {
+            if (is(p[k],"mov","r8","r4") && targets(p[k+1],t[1])) {
+                p[k]=t[0]=none;
+                t[3].b="r4";
+                bind(t+4,n-i-4,"r8","r6");
+                return;
+            }
+        }
+    }
+    cc_raise("expected common argument");
+}
+
+/* Keep the second half of a long return in R5 through the store and
+ * shift. A following call consumes it as the first parameter. */
+static void wide_result(Ins *t) {
+    if (is(t[0],"mov","r13","#0") && eq(t[1].op,"mov") &&
+        eq(t[1].a,"r14") && t[1].b[0]=='#' && eq(t[2].op,"calls")) {
+        t[0].b="[0xFF1C]";
+        t[1].b=cc_strf("#0x%04X",(unsigned)strtoul(t[1].b+1,NULL,0));
+    }
+    if (is(t[0],"mov","r4","r5") && is(t[1],"mov","r5","[0xFF1C]") &&
+        eq(t[2].op,"mov") && t[2].a[0]=='[' && eq(t[2].b,"r4") &&
+        is(t[3],"mov","r12","r4") && eq(t[4].op,"shr") && eq(t[4].a,"r12")) {
+        t[0]=t[1]=none;
+        t[2].b="r5";
+        t[3]=ins("shr","r5",t[4].b);
+        t[4]=ins("mov","r12","r5");
+    }
+}
+
 char **cc_schedule(const char *name, char **lines, int *size) {
     const char *opts = options_for(name);
     if (!opts) return lines;
@@ -265,10 +334,92 @@ char **cc_schedule(const char *name, char **lines, int *size) {
         p[n++]=t;
     }
     allocate(p,n,opts);
+    if (has(opts,"live-input")) live_input(p,n);
+    if (has(opts,"word-vector")) word_vector(p,n);
+    if (has(opts,"join-arg")) join_argument(p,n);
+
+    /* Select a call argument directly in the branches leading to a
+     * shared call. Only substitute immediate definitions of the local. */
+    if (has(opts,"select-arg")) {
+        for (int j=0;j<n;j++) {
+            if (eq(p[j].op,"mov") && eq(p[j].a,"r9") && p[j].b[0]=='#')
+                p[j].a="r12";
+            if (is(p[j],"mov","r12","r9")) p[j]=none;
+        }
+    }
+    /* A copy sequence can start at a different point in the temporary
+     * register rotation. Each load is used by exactly one store. */
+    if (has(opts,"rotate-copies")) {
+        const char *regs[]={"r4","r5","r2","r3","r1"};
+        for (int j=0;j+9<n;j++) {
+            int k=0;
+            for (;k<5;k++) {
+                Ins *t=p+j+2*k;
+                if (!eq(t->op,"mov") || !eq(t->a,regs[k]) || strncmp(t->b,"[0x",3) ||
+                    !eq(t[1].op,"mov") || !eq(t[1].b,regs[k]) || strncmp(t[1].a,"[0x",3)) break;
+            }
+            if (k!=5) continue;
+            for (k=0;k<5;k++) bind(p+j+2*k,2,regs[k],regs[(k+1)%5]);
+        }
+    }
     Strs out={0};
     for (int j=0;j<n;j++) {
         Ins *t=p+j;
         int preserve=0;
+        if (has(opts,"wide-result")) wide_result(t);
+        if (has(opts,"pair-product") && eq(t->op,"mulu") && eq(t->a,"r12") &&
+            is(t[1],"mov","r13","[0xFE0C]") && is(t[2],"mov","r12","[0xFE0E]")) {
+            write_ins(&out,ins("mov","r13",t->b));
+            t->b="r13";
+            Ins swap=t[1]; t[1]=t[2]; t[2]=swap;
+        }
+        if (has(opts,"mul-scale")) {
+            if (eq(t->op,"movbz") && eq(t->a,"r13") && is(t[1],"shl","r13","#8"))
+                write_ins(&out,ins("mov","r4","#0x0100"));
+            if (is(*t,"shl","r13","#7") || is(*t,"shl","r13","#8")) {
+                if (eq(t->b,"#7")) write_ins(&out,ins("mov","r4","#0x0080"));
+                write_ins(&out,ins("mul","r13","r4"));
+                *t=ins("mov","r13","[0xFE0E]");
+            }
+        }
+        if (has(opts,"split-arg") && is(*t,"movbz","r4","rl4") &&
+            eq(t[1].op,"shl") && eq(t[1].a,"r4") && label(t[2]) &&
+            is(t[3],"mov","r12","r4")) {
+            bind(t,2,"r4","r12");
+            t[3]=none;
+        }
+        if (has(opts,"split-arg") && eq(t->op,"calls") && eq(t[1].op,"jmpr") &&
+            eq(t[1].a,"cc_UC") && label(t[2]) && is(t[6],"movbz","r4","rl4") &&
+            targets(t[1],t[8])) {
+            write_ins(&out,*t);
+            *t=ins("mov","r12","r4");
+        }
+        if (has(opts,"reload-first") && is(*t,"mov","r12","r4") &&
+            eq(t[-1].op,"mov") && eq(t[-1].b,"r4") && t[-1].a[0]=='[')
+            t->b=t[-1].a;
+        /* A leaf called inside this frame may borrow the next two
+         * callee-saved registers in the published calling convention. */
+        if (has(opts,"save-pair")) {
+            if (is(*t,"mov","[-r0]","r8")) {
+                write_ins(&out,*t);
+                write_ins(&out,ins("mov","[-r0]","r7"));
+                write_ins(&out,ins("mov","[-r0]","r6"));
+                continue;
+            }
+            if (is(*t,"mov","r8","[r0+]")) {
+                write_ins(&out,ins("mov","r6","[r0+]"));
+                write_ins(&out,ins("mov","r7","[r0+]"));
+            }
+        }
+        if (has(opts,"reload-arg") && is(*t,"mov","r13","r4") && eq(t[1].op,"calls")) {
+            for (int k=j-1;k>=0 && eq(p[k].op,"mov");k--) {
+                if (eq(p[k].a,"r4")) break;
+                if (eq(p[k].b,"r4") && !strncmp(p[k].a,"[0x",3)) {
+                    t->b=p[k].a;
+                    break;
+                }
+            }
+        }
         if (has(opts,"live-result")) {
             /* Reuse the byte load across a direct jump to a comparison. */
             if (eq(t->op,"movb") && label(t[-1]) && eq(t[1].op,"cmpb"))
