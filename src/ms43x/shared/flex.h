@@ -1,3 +1,4 @@
+#include "cal.h"
 #include "runtime.h"
 
 typedef unsigned char u8;
@@ -33,13 +34,13 @@ void sample_flex_fuel(void) /* 430069: 0x441EC */
         failed = b_FDA0_6;
     } else fault = 0;
     if (failed) goto substitute;
-    tab_axis_x_u8(0x1250, 0x1d, voltage);
-    ethanol = slew_u16(tab_curve_u8(0x3ee4, 0x1e), ethanol, filter_gain);
-    tab_axis_x_u8(0x37aa, 0x1d, ethanol);
-    injection_blend = tab_curve_u8(0x1654, 0x1f) - 128;
-    ignition_blend = tab_curve_u8(0x1664, 0x1f) - 128;
-    boost_blend = tab_curve_u8(0x1674, 0x1f) - 128;
-    cam_blend = tab_curve_u8(0x1684, 0x1f) - 128;
+    tab_axis_x_u8(ldp_ff__v_ff, voltage);
+    ethanol = slew_u16(tab_curve_u8(ip_ff__v_ff), ethanol, filter_gain);
+    tab_axis_x_u8(ldpm_ff_fac__ff, ethanol);
+    injection_blend = tab_curve_u8(ip_ff_fac_ti__ff) - 128;
+    ignition_blend = tab_curve_u8(ip_ff_fac_iga__ff) - 128;
+    boost_blend = tab_curve_u8(ip_ff_fac_bc__ff) - 128;
+    cam_blend = tab_curve_u8(ip_ff_fac_cam__ff) - 128;
     goto done;
 substitute:
     ethanol = 0;

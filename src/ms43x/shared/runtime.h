@@ -1,15 +1,15 @@
 #ifndef MS43X_RUNTIME_H
 #define MS43X_RUNTIME_H
-/* C166 far table pointers arrive as an offset and a page. */
-extern void tab_axis_y_u8(unsigned int offset, unsigned int page, unsigned int value);  /* 430069: 0x50002 */
-extern void tab_axis_x_u8(unsigned int offset, unsigned int page, unsigned int value);  /* 430069: 0x50060 */
-extern void tab_axis_y_u16(unsigned int offset, unsigned int page, unsigned int value); /* 430069: 0x500B6 */
-extern void tab_axis_x_u16(unsigned int offset, unsigned int page, unsigned int value); /* 430069: 0x50114 */
+/* The compiler passes the far descriptor in r12 (offset) and r13 (page). */
+extern void tab_axis_y_u8(unsigned long descriptor, unsigned int value);  /* 430069: 0x50002 */
+extern void tab_axis_x_u8(unsigned long descriptor, unsigned int value);  /* 430069: 0x50060 */
+extern void tab_axis_y_u16(unsigned long descriptor, unsigned int value); /* 430069: 0x500B6 */
+extern void tab_axis_x_u16(unsigned long descriptor, unsigned int value); /* 430069: 0x50114 */
 
-extern unsigned int tab_map_u16(unsigned int offset, unsigned int page); /* 430069: 0x50168 */
-extern unsigned int tab_curve_u16(unsigned int offset, unsigned int page); /* 430069: 0x5022A */
-extern unsigned char tab_curve_u8(unsigned int offset, unsigned int page); /* 430069: 0x50262 */
-extern unsigned char tab_map_u8(unsigned int offset, unsigned int page); /* 430069: 0x5029A */
+extern unsigned int tab_map_u16(unsigned long descriptor); /* 430069: 0x50168 */
+extern unsigned int tab_curve_u16(unsigned long descriptor); /* 430069: 0x5022A */
+extern unsigned char tab_curve_u8(unsigned long descriptor); /* 430069: 0x50262 */
+extern unsigned char tab_map_u8(unsigned long descriptor); /* 430069: 0x5029A */
 
 /* Arithmetic helpers. The sample accumulator also passes the two words
  * of the dividend separately in the same register pair. */

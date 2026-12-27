@@ -1,3 +1,4 @@
+#include "cal.h"
 #include "runtime.h"
 
 typedef unsigned char u8;
@@ -25,17 +26,17 @@ void select_boost_target(void)
     u16 first, pressure;
     if (mode != 2) goto clear;
     if (overboost) goto clear;
-    tab_axis_x_u16(0x3ea4, 0x1d, rpm);
-    tab_axis_y_u8(0x00f1, 0x1d, gear);
+    tab_axis_x_u16(ldpm_bc_n, rpm);
+    tab_axis_y_u8(ldpm_gear_1, gear);
 #if MS43X == 1
-    first = tab_map_u16(0x1b98, 0x1f);
-    pressure = lerp_u8_q5(first, tab_map_u16(0x1afc, 0x1f), blend_factor);
+    first = tab_map_u16(ip_bc_map_req_e85__gear__n);
+    pressure = lerp_u8_q5(first, tab_map_u16(ip_bc_map_req_ron98__gear__n), blend_factor);
 #else
-    first = tab_map_u16(0x1afc, 0x1f);
-    pressure = lerp_u8_q5(tab_map_u16(0x1b98, 0x1f), first, blend_factor);
+    first = tab_map_u16(ip_bc_map_req_ron98__gear__n);
+    pressure = lerp_u8_q5(tab_map_u16(ip_bc_map_req_e85__gear__n), first, blend_factor);
 #endif
-    tab_axis_x_u16(0x3eda, 0x1d, pedal);
-    pressure = mul_u16_q15_sat(pressure, tab_curve_u16(0x1b8c, 0x1f));
+    tab_axis_x_u16(ldp_bc_pvs_av, pedal);
+    pressure = mul_u16_q15_sat(pressure, tab_curve_u16(ip_bc_map_req_fac__pvs_av));
     if (cruise_on) goto store;
     if (cruise_command != 4) goto store;
     pressure = add_u16_sat(pressure, lerp_u8_q5(c_7132A, c_7132B, blend_factor) << 8);

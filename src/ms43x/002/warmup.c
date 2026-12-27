@@ -1,3 +1,4 @@
+#include "cal.h"
 #include "../shared/runtime.h"
 
 typedef unsigned char u8;
@@ -21,22 +22,22 @@ extern u16 v_40C08, v_40860, x_E31C;
 void update_warmup(void) /* 430069: 0x3E162 */
 {
     u16 first;
-    tab_axis_x_u8(0x05f7, 0x1d, tco);
-    tab_axis_y_u16(0x117c, 0x1d, vo);
-    first = tab_map_u8(0x0f2e, 0x1e);
-    ti_vo_wup = lerp_u8_q5(tab_map_u8(0x02a9, 0x1e), first, injection_blend);
+    tab_axis_x_u8(ldpm_tco_16, tco);
+    tab_axis_y_u16(ldpm_vo_2, vo);
+    first = tab_map_u8(ip_ti_vo_wup_ron98__tco__vo);
+    ti_vo_wup = lerp_u8_q5(tab_map_u8(ip_ti_vo_wup_e85__tco__vo), first, injection_blend);
 
-    tab_axis_x_u16(0x17a6, 0x1d, vo);
-    first = tab_curve_u8(0x0f1e, 0x1e);
-    ti_vo_fast_wf = lerp_u8_q5(tab_curve_u8(0x2220, 0x1e), first, injection_blend);
-    first = tab_curve_u8(0x0f26, 0x1e);
-    ti_vo_slow_wf = lerp_u8_q5(tab_curve_u8(0x2228, 0x1e), first, injection_blend);
-    first = tab_curve_u8(0x0d3e, 0x1e);
-    ti_pvs_vo_fac = lerp_u8_q5(tab_curve_u8(0x2218, 0x1e), first, injection_blend);
+    tab_axis_x_u16(ldpm_vo_1, vo);
+    first = tab_curve_u8(ip_ti_vo_fast_wf_ron98__vo);
+    ti_vo_fast_wf = lerp_u8_q5(tab_curve_u8(ip_ti_vo_fast_wf_e85__vo), first, injection_blend);
+    first = tab_curve_u8(ip_ti_vo_slow_wf_ron98__vo);
+    ti_vo_slow_wf = lerp_u8_q5(tab_curve_u8(ip_ti_vo_slow_wf_e85__vo), first, injection_blend);
+    first = tab_curve_u8(ip_ti_pvs_vo_fac_ron98__vo);
+    ti_pvs_vo_fac = lerp_u8_q5(tab_curve_u8(ip_ti_pvs_vo_fac_e85__vo), first, injection_blend);
 
-    tab_axis_x_u16(0x137e, 0x1d, vo);
-    nr_ip_maf = tab_curve_u16(0x3690, 0x1e);
-    tab_axis_x_u8(0x05f7, 0x1d, tco);
-    tab_axis_y_u16(0x117c, 0x1d, vo);
-    isapwm_vo_add = tab_map_u16(0x285c, 0x1e);
+    tab_axis_x_u16(ldp_ve__nr_ip_sd, vo);
+    nr_ip_maf = tab_curve_u16(ip_nr_ip_ve__vo);
+    tab_axis_x_u8(ldpm_tco_16, tco);
+    tab_axis_y_u16(ldpm_vo_2, vo);
+    isapwm_vo_add = tab_map_u16(ip_isapwm_vo_add__tco__vo);
 }

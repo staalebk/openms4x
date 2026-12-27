@@ -1,3 +1,4 @@
+#include "cal.h"
 #include "../shared/runtime.h"
 #include "boost.h"
 
@@ -54,8 +55,8 @@ disable:
 enabled:
     if (mode != 1) goto closed;
     if (map_now < min_map) goto minimum;
-    tab_axis_x_u16(0x3ea4, 0x1d, rpm);
-    pwm = tab_curve_u16(0x1994, 0x1f);
+    tab_axis_x_u16(ldpm_bc_n, rpm);
+    pwm = tab_curve_u16(ip_bc_pwm_fixed__n);
     goto clamp;
 closed:
     if (target >= min_target) goto control;
@@ -74,9 +75,9 @@ control:
 steady:
     dynamic = 0;
 pilot_read:
-    tab_axis_x_u16(0x3ea4, 0x1d, rpm);
-    tab_axis_y_u16(0x3ebe, 0x1d, target);
-    pilot = tab_map_u16(0x19ac, 0x1f);
+    tab_axis_x_u16(ldpm_bc_n, rpm);
+    tab_axis_y_u16(ldp_bc_map_req, target);
+    pilot = tab_map_u16(ip_bc_pwm_pilot__map_req__n);
     if (!dynamic) goto accumulate;
     integral = pilot;
     last_pilot = pilot;
@@ -84,13 +85,13 @@ pilot_read:
 accumulate:
     delta = sub_u16_s16_sat(pilot, last_pilot);
     last_pilot = pilot;
-    pwm = boost_scale(tab_curve_u16(0x1a84, 0x1f), error);
+    pwm = boost_scale(tab_curve_u16(ip_bc_pwm_i__n), error);
     integral = clamp_pwm(boost_add(boost_add(pwm, delta), integral));
 p_term:
-    proportional = boost_scale(tab_curve_u16(0x1a6c, 0x1f), error);
+    proportional = boost_scale(tab_curve_u16(ip_bc_pwm_p__n), error);
     gradient = sub_u16_s16_sat(sample3, map_now);
-    tab_axis_y_u16(0x3ed0, 0x1d, magnitude);
-    derivative = boost_scale(tab_map_u16(0x1a9c, 0x1f), gradient);
+    tab_axis_y_u16(ldp_bc_map_err, magnitude);
+    derivative = boost_scale(tab_map_u16(ip_bc_pwm_d__map_err__n), gradient);
     sample3 = sample2;
     sample2 = sample1;
     sample1 = sample0;
