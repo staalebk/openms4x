@@ -9,20 +9,25 @@ extern u16 f_5135C(u16 flow, u16 rpm);
 #define rpm x_E0E4
 #define average f_51480
 #define load_per_rev f_5135C
+#define maf_sum_a x_E562
+#define maf_sum_b x_E566
+#define maf_count_a x_E56A
+#define maf_count_b x_E56C
+#define maf_read_buffer_a b_FD78_11
 
 /* MS43X uses four counts per sample, then halves the mean flow
  * for the load calculation. Keep the unhalved mean for diagnostics. */
 void eng_load_calc(void) /* 430069: 0x3B4B2 */
 {
     u16 flow;
-    if (b_FD78_11) {
-        flow = average(x_E562, x_E56A << 2);
-        x_E562 = 0;
-        x_E56A = 0;
+    if (maf_read_buffer_a) {
+        flow = average(maf_sum_a, maf_count_a << 2);
+        maf_sum_a = 0;
+        maf_count_a = 0;
     } else {
-        flow = average(x_E566, x_E56C << 2);
-        x_E566 = 0;
-        x_E56C = 0;
+        flow = average(maf_sum_b, maf_count_b << 2);
+        maf_sum_b = 0;
+        maf_count_b = 0;
     }
     maf_flow = flow;
     eng_load = load_per_rev(flow >> 1, rpm);

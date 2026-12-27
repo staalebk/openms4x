@@ -46,10 +46,10 @@
 #define pvs_above_ivvt_full_load_threshold BIT(0xFD38, 14)
 #define ram_403F1 MEM8(0x83F1)
 #define ram_4071E MEM16(0x871E)
-#define ram_40C70 MEM16(0x8C70)
-#define ram_40DDE MEM16(0x8DDE)
+#define lam_state_2_bank_1 MEM16(0x8C70)
+#define lam_state_2_bank_2 MEM16(0x8DDE)
 #define ram_E3C8 MEM16(0xE3C8)
-#define ram_E652 MEM16(0xE652)
+#define sched_div_1s MEM16(0xE652)
 #define ram_F8DC MEM16(0xF8DC)
 #define report_faults BIT(0xFD78, 6)
 #define sa_diag_release_ctrl() call(0x3E352)
@@ -101,10 +101,10 @@ BLOCK(0x2076A, dispatch_2076a)
 BLOCK(0x2078A, dispatch_2078a)
 {
     if (flags.below) return resume(0x207B8);
-    r4 = ram_40C70;
+    r4 = lam_state_2_bank_1;
     r4 &= 0x00C0;
     if (r4 != 0x00C0) return resume(0x207B8);
-    r4 = ram_40DDE;
+    r4 = lam_state_2_bank_2;
 }
 
 BLOCK(0x207A6, dispatch_207a6)
@@ -416,7 +416,7 @@ BLOCK(0x606D8, dispatch_606d8)
 {
     if (flags.unequal) return resume_long(0x60874);
     r5 = 0x00C8;
-    ram_E652 = r5;
+    sched_div_1s = r5;
     if (flag_FD34_9) return resume(0x606EC);
     return resume_long(0x60804);
 }

@@ -34,11 +34,11 @@
 #define pressure_sample MEM16(0xE312)
 #define product_high MEM16(0xFE0C)
 #define product_low MEM16(0xFE0E)
-#define ram_40408 MEM8(0x8408)
-#define ram_40FD8 MEM16(0x8FD8)
-#define ram_40FDA MEM16(0x8FDA)
-#define ram_E31C MEM8(0xE31C)
-#define ram_E31D MEM8(0xE31D)
+#define maf_adc_8bit MEM8(0x8408)
+#define map_grd MEM16(0x8FD8)
+#define map_delta MEM16(0x8FDA)
+#define nr_ip_maf_fraction MEM8(0xE31C)
+#define nr_ip_maf_index MEM8(0xE31D)
 #define ram_FF1C MEM16(0xFF1C)
 #define report_faults BIT(0xFD78, 6)
 #define rpm MEM16(0xE0E4)
@@ -103,7 +103,7 @@ BLOCK(0x3B580, airflow_3b580)
 BLOCK(0x3B59C, airflow_3b59c)
 {
     if (!opst_overrun) goto loc_3b5b4;
-    r4 = ram_40FD8;
+    r4 = map_grd;
     if ((s16)r4 < 0) goto loc_3b5ae;
     r12 = 0x4C90;
     return resume(0x3B5C6);
@@ -111,7 +111,7 @@ loc_3b5ae:
     r12 = 0x4C78;
     return resume(0x3B5C6);
 loc_3b5b4:
-    r4 = ram_40FD8;
+    r4 = map_grd;
     if ((s16)r4 < 0) return resume(0x3B5C2);
     r12 = 0x4C84;
     return resume(0x3B5C6);
@@ -119,7 +119,7 @@ loc_3b5b4:
 
 BLOCK(0x3B626, airflow_3b626)
 {
-    r13 = ram_40FDA;
+    r13 = map_delta;
     fn_5114a();
     map_calc = r4;
     calculate_airflow();
@@ -139,7 +139,7 @@ BLOCK(0x3B64A, airflow_3b64a)
 BLOCK(0x3B678, airflow_3b678)
 {
     if (!opst_overrun) goto loc_3b690;
-    r4 = ram_40FD8;
+    r4 = map_grd;
     if ((s16)r4 < 0) goto loc_3b68a;
     r12 = 0x4C90;
     return resume(0x3B6A2);
@@ -147,7 +147,7 @@ loc_3b68a:
     r12 = 0x4C78;
     return resume(0x3B6A2);
 loc_3b690:
-    r4 = ram_40FD8;
+    r4 = map_grd;
     if ((s16)r4 < 0) return resume(0x3B69E);
     r12 = 0x4C84;
     return resume(0x3B6A2);
@@ -155,7 +155,7 @@ loc_3b690:
 
 BLOCK(0x3B702, airflow_3b702)
 {
-    r13 = ram_40FDA;
+    r13 = map_delta;
     fn_5114a();
     map_calc = r4;
     calculate_airflow();
@@ -177,7 +177,7 @@ BLOCK(0x3B9BA, select_airflow_table)
 {
     axis_y_word(0x3E60, 0x001D, map_calc);
     axis_x_word(0x3E82, 0x001D, rpm);
-    r4 = (u16)ram_E31D;
+    r4 = (u16)nr_ip_maf_index;
     rl4 -= 1;
     if (rl4 <= 7) goto loc_3b9e6;
     rl4 = 7;
@@ -198,7 +198,7 @@ BLOCK(0x3BA16, airflow_3ba16)
     save(r4);
     table_word(MEM16(r6 + 0x0002), 0x001F);
     r12 = r4;
-    r13 = (u16)ram_E31C;
+    r13 = (u16)nr_ip_maf_fraction;
     r4 = 0x0080;
 }
 
@@ -258,7 +258,7 @@ loc_3bb6e:
     r4 = maf_adc;
     r4 &= 0x03FF;
     r4 >>= 2;
-    ram_40408 = rl4;
+    maf_adc_8bit = rl4;
     if (!report_faults) return resume(0x3BBFA);
     if (opst_stop) return resume(0x3BBFA);
     if (opst_start) return resume(0x3BBFA);

@@ -309,4 +309,32 @@
 #define vls_down_sample_inhibit_1                  b_FD78_1
 #define vls_up_sample_inhibit_2                    b_FD78_2
 #define vls_down_sample_inhibit_2                  b_FD78_3
+
+/* Intake model history, interpolation and paired MAF accumulators. */
+#define map_prev_1                                 v_40FDC
+#define map_prev_2                                 v_40FDE
+#define map_prev_3                                 v_40FE0
+#define map_prev_4                                 v_40FE2
+#define map_grd_prev                               v_40FE4
+#define map_delta                                  v_40FDA
+#define maf_kgh_delta                              x_E33C
+#define nr_ip_maf_fraction                         x_u8_E31C
+#define nr_ip_maf_index                            x_E31D
+#define maf_mes_hi                                 x_E31F
+#define map_grd_above_iga_tra                      b_FD42_8
+#define map_grd_above_tra_knk                      b_FD42_9
+#define map_grd_decreasing                         b_FD42_10
+#define maf_sum_a                                  x_E562
+#define maf_sum_b                                  x_E566
+#define maf_count_a                                x_E56A
+#define maf_count_b                                x_E56C
+#define maf_read_buffer_a                          b_FD78_11
+
+/* Foreground scheduler dividers and empty-queue counter. */
+#define sched_div_10ms                             i_FCB5
+#define sched_div_100ms                            i_FCB6
+#define sched_div_1s                               x_E652
+#define sched_idle_count                           x_E64E
+#define sched_idle_scaled_neg                      x_E650
+#define flag_task_q_lo_ovf                         b_FD84_8
 #endif

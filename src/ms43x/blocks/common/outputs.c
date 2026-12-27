@@ -2,7 +2,7 @@
 #include "../abi.h"
 
 #define cc23_compare MEM16(0xFE6E)
-#define ram_E638 MEM16(0xE638)
+#define cc23_pulse_ticks MEM16(0xE638)
 #define timer_value MEM16(0xF052)
 
 BLOCK(0x5F3CE, outputs_5f3ce)
@@ -23,24 +23,24 @@ BLOCK(0x5F51A, outputs_5f51a)
 BLOCK(0x5F7F6, compare_23_isr)
 {
     save_context(0xF96E);
-    if (port8.b7) goto loc_5f81e;
-    r1 = ram_E638;
+    if (port8.b7) goto remaining_period;
+    r1 = cc23_pulse_ticks;
     r0 = cc23_compare;
     cc23_compare += r1;
     r0 = timer_value - r0;
-    if (r0 < r1) goto loc_5f83e;
+    if (r0 < r1) goto done;
     port8.b7 = 1;
     update_low(&CC23IC, 0x80, 0x80);
-    goto loc_5f83e;
-loc_5f81e:
+    goto done;
+remaining_period:
     r1 = 0x493E - r1;
     r0 = cc23_compare;
     cc23_compare += r1;
     r0 = timer_value - r0;
-    if (r0 < r1) goto loc_5f83e;
+    if (r0 < r1) goto done;
     port8.b7 = 0;
     update_low(&CC23IC, 0x80, 0x80);
-loc_5f83e:
+done:
     restore_context();
     interrupt_return();
 }

@@ -14,9 +14,9 @@
 #define lv_fl BIT(0xFD9A, 10)
 #define n_32 MEM8(0x807F)
 #define pvs_at_full_load_threshold BIT(0xFD42, 13)
-#define ram_411B8 MEM8(0x91B8)
-#define ram_411B9 MEM8(0x91B9)
-#define store_record() call(0x3D67E)
+#define stoich_afr MEM8(0x91B8)
+#define afr_target MEM8(0x91B9)
+#define store_engine_runtime() call(0x3D67E)
 #define ti_fl MEM16(0x91A0)
 
 BLOCK(0x3D3E2, fuel_3d3e2)
@@ -49,14 +49,14 @@ loc_3d4ca:
     lv_fl = 0;
     ti_fl = ZEROS;
 loc_3d4d4:
-    r12 = (u16)ram_411B8;
+    r12 = (u16)stoich_afr;
     r13 = 0x1000;
     r13 -= ti_fl;
     fn_5194c();
-    ram_411B9 = rl4;
+    afr_target = rl4;
 }
 
-BLOCK(0x3D650, read_record)
+BLOCK(0x3D650, read_engine_runtime)
 {
     save(r9);
     r9 = 0xF9C0;
@@ -73,7 +73,7 @@ loc_3d67a:
     return;
 }
 
-BLOCK(0x3D67E, write_record)
+BLOCK(0x3D67E, write_engine_runtime)
 {
     save(r9);
     r9 = 0xF9C0;
@@ -99,5 +99,5 @@ BLOCK(0x3D6C8, fuel_3d6c8)
 
 BLOCK(0x3D6CA, fuel_3d6ca)
 {
-    store_record();
+    store_engine_runtime();
 }

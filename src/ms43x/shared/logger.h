@@ -32,9 +32,9 @@
 #define flex_fault BIT(0xFDFA, 2)
 #define overboost BIT(0xFDFA, 3)
 #if MS43X == 2
-#define b_FD84_6 BIT(0xFD84, 6)
-#define b_FD84_7 BIT(0xFD84, 7)
-#define b_FD84_8 BIT(0xFD84, 8)
+#define flag_task_q_hi_ovf BIT(0xFD84, 6)
+#define flag_task_q_med_ovf BIT(0xFD84, 7)
+#define flag_task_q_lo_ovf BIT(0xFD84, 8)
 #endif
 #define packet_04 MEM16(0xF752)
 #define rpm MEM16(0xE0E4)
@@ -126,11 +126,11 @@
 #define packet_3E MEM16(0xF78C)
 #define boost_target_hi MEM8(0x9CF1)
 #else
-#define x_E651 MEM8(0xE651)
+#define sched_idle_scaled_neg_hi MEM8(0xE651)
 #define packet_3E MEM8(0xF78C)
-#define v_41B93 MEM8(0x9B93)
+#define boost_duty_hi MEM8(0x9B93)
 #define packet_3F MEM8(0xF78D)
-#define v_41B7B MEM8(0x9B7B)
+#define boost_target_hi MEM8(0x9B7B)
 #endif
 #define packet_40 MEM8(0xF78E)
 #define vb_adc_raw MEM8(0xFBD5)
@@ -200,9 +200,9 @@ ROUTINE(0x44686, build_log_packet)
         modes.b9 = flex_fault;
         modes.b10 = overboost;
 #if MS43X == 2
-        modes.b13 = b_FD84_6;
-        modes.b14 = b_FD84_7;
-        modes.b15 = b_FD84_8;
+        modes.b13 = flag_task_q_hi_ovf;
+        modes.b14 = flag_task_q_med_ovf;
+        modes.b15 = flag_task_q_lo_ovf;
 #endif
         packet_04 = modes.word;
     }
@@ -272,9 +272,9 @@ ROUTINE(0x44686, build_log_packet)
     packet_3E = boost_pwm_ticks;
     packet_40 = boost_target_hi;
 #else
-    packet_3E = x_E651;
-    packet_3F = v_41B93;
-    packet_40 = v_41B7B;
+    packet_3E = sched_idle_scaled_neg_hi;
+    packet_3F = boost_duty_hi;
+    packet_40 = boost_target_hi;
 #endif
     packet_41 = vb_adc_raw;
     packet_42 = fac_ron;
