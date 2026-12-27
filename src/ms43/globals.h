@@ -1314,7 +1314,9 @@ extern uint16 ti_add_reac_scc_4; /* 430069: 0xE494 */
 extern uint16 x_E4A2, x_E4A4, x_E4A6, x_E4A8;
 extern uint16 ram_td; /* 430069: 0xE4B8 */
 extern uint16 td_mpl; /* 430069: 0xE4BC */
-extern uint16 x_E4B6, x_E4BA, x_E51A, x_E520, x_E522, x_E524, x_E526;
+extern uint16 x_E4B6, x_E4BA, x_E51A, x_E520, x_E526;
+extern uint16 adc_v_ls_up_1; /* 430069: 0xE522 */
+extern uint16 adc_v_ls_up_2; /* 430069: 0xE524 */
 extern uint16 x_E52A;
 extern uint16 adc_v_ls_down_2; /* 430069: 0xE52C */
 extern uint16 adc_v_ls_down_1; /* 430069: 0xE52E */

@@ -288,4 +288,25 @@
 #define isapwm_is_hi                               v_40889
 #define isapwm_cor_isa_hi                          v_40863
 #define amb_press_hi                               v_404C9
+
+/* Knock adaptation, ignition history and previous pedal sample. */
+#define cycnr_ad_adc_knk                           v_403D0
+#define cycnr_ad_rtd_knk                           v_403D1
+#define fac_ron_inc_req                            b_FD3A_11
+#define fac_ron_dec_req                            b_FD3A_12
+#define fac_ron_ad_inhibit                         b_FD3A_13
+#define fac_ron_ad_hi                              x_E305
+#define nl_fac_mmv_hi                              x_E307
+#define iga_history_12                             v_403A8
+#define iga_prev_pvs_av_hi                         v_4049E
+
+/* Lambda diagnostic sampling, ordered by bank and sensor position. */
+#define vls_up_sample_1                            w_40DD4
+#define vls_down_sample_1                          w_40DD6
+#define vls_up_sample_2                            w_40F42
+#define vls_down_sample_2                          w_40F44
+#define vls_up_sample_inhibit_1                    b_FD78_0
+#define vls_down_sample_inhibit_1                  b_FD78_1
+#define vls_up_sample_inhibit_2                    b_FD78_2
+#define vls_down_sample_inhibit_2                  b_FD78_3
 #endif

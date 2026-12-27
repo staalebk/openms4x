@@ -689,7 +689,7 @@ void ds2_reset_adaptations(void) /* 430069: 0x25904; name inferred */
         for (p = knk_ad_idx_1; p < knk_ad_idx_1 + 0x180; p++)
             *p = 0x80;
         fac_ron_ad = 0;
-        b_FD3A_13 = 0;
+        fac_ron_ad_inhibit = 0;
         knk_ad_ee_loaded = 0;
         cycnr_fac_ron_low = 0;
     }
