@@ -58,10 +58,17 @@ void igc_cur_fac_calc(void) /* 430069: 0x2BBB4; name inferred */
 {
     register uint16 i;
 #if SW_GEN >= 430055
+#ifdef MS43X
+    if (ms43x_ignition_cut)
+        ram_td = 0;
+    else
+        ram_td = tab_curve_near_u16(lv_ign_coil ? TAB_E4B8_FD32 : TAB_E4B8, vb);
+#else
     if (lv_ign_coil)
         ram_td = tab_curve_near_u16(TAB_E4B8_FD32, vb);
     else
         ram_td = tab_curve_near_u16(TAB_E4B8, vb);
+#endif
     ign_xe4bc_update();
 #else   /* one table; the td_mpl request (ign_xe4bc_update in 430069) is written inline */
     ram_td = tab_curve_near_u16(TAB_E4B8, vb);

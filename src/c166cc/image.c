@@ -184,7 +184,8 @@ static void unit_anns(char **lines, int nlines) {
         if (strcmp(tsym, last) == 0) continue;
         snprintf(last, sizeof last, "%s", tsym);
         if (strncmp(tsym, "swtab_", 6) == 0) {
-            near = 0xFFFF;
+            int table = cc_bound_address(tsym, -1);
+            near = table < 0 ? 0xFFFF : swtab_near(table);
             snprintf(ann_name, sizeof ann_name, "%s", tsym);
         } else {
             if (sscanf(tsym, "%x", &toff) != 1) continue;
@@ -454,10 +455,22 @@ static void note_labels(char **lines, int n, int off) {
     free(fp);
 }
 
+static int selected_count;
+static char **selected_files;
+
+static int selected(const char *path) {
+    if (!selected_count) return 1;
+    const char *base = strrchr(path, '/');
+    for (int i=0; i<selected_count; i++)
+        if (!strcmp(base ? base+1 : path, selected_files[i])) return 1;
+    return 0;
+}
+
 static void compile_c_in(const char *dir, int ver, int optional) {
     int n = 0, i;
     char **paths = dir_files_opt(dir, ".c", &n, optional);
     for (i = 0; i < n; i++) {
+        if (!selected(paths[i])) continue;
         FileResult fr = cc_compile_file(paths[i], NULL);
         const char *base = strrchr(paths[i], '/');
         volatile int k;
@@ -871,6 +884,18 @@ int cc_build_image(const char *out, const char *dir) {
     for (i = 0; i < CODE_END; i++) placed += wrote[i];
     printf("SW_VERSION %d: %d functions, %d bytes placed, %d bytes left 0xFF\n",
            ver, nfunc, placed, CODE_END - placed);
+    return nerr ? 1 : 0;
+}
+
+/* Compile selected stock translation units against the complete symbol set.
+ * The variant linker picks the functions that replace stock text. */
+int cc_variant_units(const char *dir, int count, char **files) {
+    if (ver_now() != 430069) return 1;
+    emit_units = 1;
+    selected_count = count;
+    selected_files = files;
+    build_reset();
+    compile_c_in(dir, ver_now(), 0);
     return nerr ? 1 : 0;
 }
 

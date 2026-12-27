@@ -2155,4 +2155,8 @@ extern uint8 v_u8_arr_4102E[36];
 extern uint16 x_E634;
 extern uint16 x_u16_arr_E53E[8];
 extern uint8 x_u8_EF01;
+#ifdef MS43X
+extern bit b_FD50_0;
+#define ms43x_ignition_cut b_FD50_0  /* Latched by the ignition rev limiter. */
+#endif
 #endif

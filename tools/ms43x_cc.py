@@ -1,5 +1,6 @@
 """Ask c166cc for complete target objects. Layout and validation only."""
 from pathlib import Path
+from ms43x_variants import add_stock_units
 import subprocess
 import sys
 
@@ -33,5 +34,6 @@ def compile_units(version, match=True):
         if addr in result or not unit['code']:
             raise ValueError(f'duplicate or empty C unit at {addr:05X}')
         result[addr] = unit['code']
+    add_stock_units(version, result)
     ms43x_blocks.compile_blocks(version, result, match)
     return result

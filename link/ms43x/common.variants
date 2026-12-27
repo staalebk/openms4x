@@ -1,0 +1,6 @@
+# 430069  MS43X  translation unit (- binds calls to an existing entry)
+2BBB4    2BBB4   ignition.c
+2BE92    2BE92   util.c
+2C27C    2D442   util.c
+3B518    3BB62   -
+58504    58504   vanos.c

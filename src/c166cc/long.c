@@ -1220,6 +1220,22 @@ LVal g_lexpr(Gen *g, Node *e, int want) {
         for (s = j; *s; s++)
             if (s[0] == '_' && s[1] == 'L') s[1] = 'K';
         g_cond(g, e->cond, f, 0, NULL);
+        /* Far calibration pointers on the same page need only one page load. */
+        extern int cc_ms43x_version;
+        long long yes, no;
+        if (cc_ms43x_version && lcval(e->iftrue, &yes) && lcval(e->iffalse, &no) &&
+            (yes >> 16) == (no >> 16)) {
+            p = g_lalloc(g, want);
+            g_emitf(g, "mov r%d, #0x%04X", p.lo, (unsigned)yes & 0xffff);
+            g_emitf(g, "jmpr cc_UC, %s", j);
+            g_label(g, f);
+            g_emitf(g, "mov r%d, #0x%04X", p.lo, (unsigned)no & 0xffff);
+            g_label(g, j);
+            g_emitf(g, "mov r%d, #0x%04X", p.hi, ((unsigned)yes >> 16) & 0xffff);
+            g_clobber(g, p.lo);
+            g_clobber(g, p.hi);
+            return p;
+        }
         p = g_lpair(g, e->iftrue, want);
         g_emitf(g, "jmpr cc_UC, %s", j);
         g_label(g, f);

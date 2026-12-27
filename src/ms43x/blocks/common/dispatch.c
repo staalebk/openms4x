@@ -7,12 +7,10 @@
 #define cam_blend MEM8(0x8486)
 #define cfg_cat_2bank_4o2 BIT(0xFD1A, 9)
 #define cfg_trans_auto BIT(0xFD9C, 0)
-#define check_airflow() call(0x3BB62)
 #define ds2_adapt_init_and_reset() call(0x407AA)
 #define ds2_reply_nak() call(0x1FFB6)
 #define flag_FD34_0 BIT(0xFD34, 0)
 #define flag_FD34_2 BIT(0xFD34, 2)
-#define flag_FD50_0 BIT(0xFD50, 0)
 #define flag_FD80_13 BIT(0xFD80, 13)
 #define flag_FDFA_0 BIT(0xFDFA, 0)
 #define flag_FDFA_1 BIT(0xFDFA, 1)
@@ -28,7 +26,6 @@
 #define launch_active BIT(0xFDF8, 0)
 #define load_record() call(0x3D650)
 #define lv_er_delay_st BIT(0xFD2A, 13)
-#define lv_ign_coil BIT(0xFD32, 3)
 #define map_sched_rr() call(0x433D8)
 #define n_max MEM8(0x83ED)
 #define n_max_max MEM8(0x83EE)
@@ -42,7 +39,6 @@
 #define ram_E402 MEM16(0xE402)
 #define ram_F910 MEM16(0xF910)
 #define ram_FC10 MEM8(0xFC10)
-#define ram_td MEM16(0xE4B8)
 #define reset_ignition_flags() call(0x2D442)
 #define rolling_antilag_active BIT(0xFDF8, 2)
 #define rpm_crank_vars_reset() call(0x1279C)
@@ -352,22 +348,6 @@ BLOCK(0x580B4, dispatch_580b4)
 {
     sample_average();
     return;
-}
-
-BLOCK(0x58528, dispatch_58528)
-{
-    if (!flag_FD50_0) goto loc_58532;
-    ram_td = ZEROS;
-    return resume(0x5855A);
-loc_58532:
-    if (!lv_ign_coil) return resume(0x5853C);
-    r12 = 0x0924;
-    return resume(0x58540);
-}
-
-BLOCK(0x586F6, dispatch_586f6)
-{
-    check_airflow();
 }
 
 BLOCK(0x58754, dispatch_58754)

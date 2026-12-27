@@ -277,6 +277,9 @@ void fmon_misfire_cyl_check(void) /* 430069: 0x2BE92 */
 #else   /* fcut_req_misfire_cat: 430069 only; 430037 tests fcut_req_ign_coil in its place */
     if (((fcut_req_ign_coil | fcut_req_ds2_acr | fcut_req_tq_limit | fcut_req_overrun) & 0x3F) == 0 && (inh_swi_iv & 0x1FFF) == 0 &&
 #endif
+#ifdef MS43X
+        !ms43x_ignition_cut &&
+#endif
         !opst_stop && !opst_start && flag_igk_on && !flt_crank_cam_sync && !b_FD76_13) {
         if (v_401CF == 0) {
             if (cyl_idx_cur == 3) {

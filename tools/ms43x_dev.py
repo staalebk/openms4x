@@ -1,4 +1,5 @@
 """Development layout for the two MS43X releases, without matching plans."""
+from ms43x_variants import add_stock_units
 import struct
 
 from ms43cal import crc16_arc_seeded, u16, u32
@@ -35,6 +36,7 @@ def development_units(version, slots):
             bodies[moves[start]] = code
             code = unit['entry']
         units[start] = code.ljust(slots[start], b'\xff')
+    add_stock_units(version, units)
     ms43x_blocks.compile_blocks(version, units, match=False)
     return units, bodies, moves
 

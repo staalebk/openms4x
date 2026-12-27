@@ -9,7 +9,7 @@ Map g_inlines;
 /* FNDIST: call distance of functions declared _near / _far in this file ("near" / "far") */
 Map g_fndist;
 
-extern int cc_ms43x;
+extern int cc_ms43x, cc_ms43x_version;
 extern Node *cc_parse_string(const char *src, const char *name);
 extern void sym_reset(void);
 extern void sym_load_dir(const char *dir);
@@ -459,8 +459,9 @@ FileResult cc_compile_file(const char *path, const char *only) {
         sym_root_of(dir, root, sizeof root);
         cmd = malloc(2 * strlen(dir) + sizeof root + strlen(inc) + strlen(path) + 160);
         if (!cmd) cc_raise("out of memory");
-        sprintf(cmd, "cpp -P -undef -nostdinc -DSW_VERSION=%d -I '%s' -I '%s' -include '%s' '%s'",
-                ver, dir, root, inc, path);
+        sprintf(cmd, "cpp -P -undef -nostdinc -DSW_VERSION=%d %s -I '%s' -I '%s' -include '%s' '%s'",
+                ver, cc_ms43x_version == 1 ? "-DMS43X=1" : cc_ms43x_version == 2 ? "-DMS43X=2" : "",
+                dir, root, inc, path);
         cpp = read_pipe(cmd);
         free(cmd);
         src = malloc(strlen(cpp) + 32);
@@ -946,8 +947,9 @@ int cc_data_file(const char *path, FILE *out) {
         sym_root_of(dir, root, sizeof root);
         cmd = malloc(2 * strlen(dir) + sizeof root + strlen(inc) + strlen(path) + 160);
         if (!cmd) cc_raise("out of memory");
-        sprintf(cmd, "cpp -P -undef -nostdinc -DSW_VERSION=%d -I '%s' -I '%s' -include '%s' '%s'",
-                ver, dir, root, inc, path);
+        sprintf(cmd, "cpp -P -undef -nostdinc -DSW_VERSION=%d %s -I '%s' -I '%s' -include '%s' '%s'",
+                ver, cc_ms43x_version == 1 ? "-DMS43X=1" : cc_ms43x_version == 2 ? "-DMS43X=2" : "",
+                dir, root, inc, path);
         cpp = read_pipe(cmd);
         free(cmd);
         src = malloc(strlen(cpp) + 32);

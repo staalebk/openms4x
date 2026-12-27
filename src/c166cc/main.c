@@ -3,7 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-int cc_match_registers, cc_ms43x;
+int cc_match_registers, cc_ms43x, cc_ms43x_version;
+extern int cc_variant_units(const char *, int, char **);
 extern void cc_place(const char *);
 extern void cc_match_plan(const char *);
 extern int cc_blocks(void);
@@ -27,6 +28,13 @@ int main(int argc, char **argv) {
     for (a = 1; a < argc; a++) {
         if (!strcmp(argv[a], "--abi=ms43x")) {
             cc_ms43x = 1;
+        } else if (!strcmp(argv[a], "--bind-address") && a+1 < argc) {
+            cc_bind_address(argv[++a]);
+        } else if (!strcmp(argv[a], "--variant-units") && a + 3 < argc) {
+            if (!strcmp(argv[a+1], "001")) cc_ms43x_version = 1;
+            else if (!strcmp(argv[a+1], "002")) cc_ms43x_version = 2;
+            else { usage(); return 2; }
+            return cc_variant_units(argv[a+2], argc-a-3, argv+a+3);
         } else if (!strcmp(argv[a], "--place") && a+1<argc) {
             cc_place(argv[++a]);
         } else if (!strcmp(argv[a], "--match-plan") && a+1<argc) {

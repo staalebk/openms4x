@@ -1,4 +1,5 @@
 """Build the verified MS430069 C layout without modifying a developer's stock extraction."""
+from contextlib import contextmanager
 from pathlib import Path
 import os
 import shutil
@@ -13,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.cache/ms43x'
 
 
-def prepare():
+@contextmanager
+def stub_workspace():
     CACHE.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as td:
         work = Path(td)
@@ -28,8 +30,16 @@ def prepare():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / path, target)
         env = dict(os.environ, SW_VERSION='430069', MS43_DATA='0')
-        for args in (['tools/ms43_ci_stubs.py'], ['tools/ms43_link.py', 'link', '--no-images']):
-            subprocess.run([sys.executable, *args], cwd=work, env=env, check=True)
+        subprocess.run([sys.executable, 'tools/ms43_ci_stubs.py'], cwd=work, env=env,
+                       check=True, stdout=subprocess.DEVNULL)
+        yield work
+
+
+def prepare():
+    with stub_workspace() as work:
+        env = dict(os.environ, SW_VERSION='430069', MS43_DATA='0')
+        subprocess.run([sys.executable, 'tools/ms43_link.py', 'link', '--no-images'],
+                       cwd=work, env=env, check=True)
         code = (work / 'link/out/ms430069_code.bin').read_bytes()
         if ms43_hashes.sha256(code) != ms43_hashes.of(430069)['ci_source_code']:
             raise ValueError('MS430069 C baseline differs from the verified source build')

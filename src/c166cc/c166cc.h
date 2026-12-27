@@ -542,6 +542,8 @@ void cc_opt_set_no_fark2(const char *file);
 void cc_opt_set_no_xrnp(const char *file);
 void cc_opt_add_run(const char *file, const char *spec);
 void cc_opt_load_file_flags(const char *path);
+void cc_bind_address(const char *spec);
+int cc_bound_address(const char *name, int fallback);
 void cc_func_target(const char *name, int *off, int *seg, int *off16);
 char *cc_helper_calls(int seg, int off16);
 void cc_vmap_load(int ver);

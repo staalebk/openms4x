@@ -110,6 +110,28 @@ int cc_run_get(const char *name, int *out) {
     return 1;
 }
 
+/* Static link addresses for variant functions and compiler jump tables.
+ * These outlive the per-translation-unit arena. */
+static struct { char symbol[64]; int address; } layout[512];
+static int nlayout;
+
+int cc_bound_address(const char *name, int fallback) {
+    for (int i = 0; i < nlayout; i++)
+        if (!strcmp(layout[i].symbol, name)) return layout[i].address;
+    return fallback;
+}
+
+void cc_bind_address(const char *spec) {
+    char name[64], extra;
+    unsigned addr;
+    if (sscanf(spec, "%63[^:]:%x%c", name, &addr, &extra) != 2 ||
+        addr >= 0x80000 || (addr & 1) || nlayout == 512 ||
+        cc_bound_address(name, -1) >= 0)
+        cc_raise("bad or duplicate address binding: %s", spec);
+    strcpy(layout[nlayout].symbol, name);
+    layout[nlayout++].address = (int)addr;
+}
+
 void cc_func_target(const char *name, int *off, int *seg, int *off16) {
     int *r = runmap_ready && name ? map_get(&runmap, name) : NULL;
     if (r) {
@@ -141,7 +163,7 @@ void cc_func_load(const char *name, int *off, int *seg, int *off16) {
     if (n != 5 || !hexval(p, 5, &o))
         cc_raise("function name must be f_<fileoffset>: %s", name);
     if (!nat) {
-        o = cc_vmap_code(o, name);
+        o = cc_bound_address(name, cc_vmap_code(o, name));
     } else if (F.SW_VERSION != nat) {
         cc_raise("%s is native to %d; guard it with #if SW_VERSION == %d", name, nat, nat);
     }

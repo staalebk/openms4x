@@ -11,133 +11,26 @@
 #define c_ral_iga_ofs_ron98 MEM8(0x1340)
 #define cfg_trans_auto BIT(0xFD9C, 0)
 #define cfg_trans_smg BIT(0xFD20, 8)
-#define fault_type MEM8(0x81BD)
-#define flag_FD2C_3 BIT(0xFD2C, 3)
 #define flag_FD2C_4 BIT(0xFD2C, 4)
-#define flag_FD2C_5 BIT(0xFD2C, 5)
-#define flag_FD2C_6 BIT(0xFD2C, 6)
 #define flag_FD2E_12 BIT(0xFD2E, 12)
 #define flag_FD30_2 BIT(0xFD30, 2)
 #define flag_FD30_3 BIT(0xFD30, 3)
-#define flag_FD32_10 BIT(0xFD32, 10)
-#define flag_FD32_11 BIT(0xFD32, 11)
-#define flag_FD36_8 BIT(0xFD36, 8)
-#define flag_FD50_0 BIT(0xFD50, 0)
-#define flag_FD76_13 BIT(0xFD76, 13)
 #define flag_FD98_13 BIT(0xFD98, 13)
-#define flt_crank_cam_sync BIT(0xFDB2, 2)
 #define iga_cat MEM8(0xE2A9)
-#define iga_ch MEM8(0x849C)
-#define iga_ch_2 MEM8(0x849D)
-#define iga_cs_is MEM16(0x883E)
-#define iga_mv_knk MEM8(0x821F)
 #define iga_ofs_max_is_lgrd MEM8(0xE2AB)
 #define iga_ramp_decay_tmr MEM16(0xE2C4)
 #define iga_ramp_lim_active BIT(0xFD1A, 0)
-#define iga_tra_knk MEM8(0x8220)
-#define iga_trim_blend MEM16(0xE2A8)
 #define igab_ivvt MEM8(0x81D3)
-#define ign_ramp_hold_flag BIT(0xFD2E, 15)
 #define ign_ramp_init_flag BIT(0xFD2C, 2)
-#define ign_tq_red_req_a BIT(0xFD32, 12)
-#define ign_tq_red_req_b BIT(0xFD32, 13)
 #define ignition_blend MEM8(0x8484)
 #define launch_active BIT(0xFDF8, 0)
-#define lv_ign_coil BIT(0xFD32, 3)
-#define lv_tra_iga BIT(0xFD30, 4)
 #define no_lift_shift_active BIT(0xFDF8, 1)
 #define opst_part_load BIT(0xFD2C, 10)
 #define opst_puc BIT(0xFD2C, 12)
-#define opst_start BIT(0xFD2C, 8)
-#define opst_stop BIT(0xFD2C, 7)
-#define ram_401CF MEM8(0x81CF)
-#define ram_40840 MEM16(0x8840)
-#define ram_40848 MEM16(0x8848)
-#define ram_410E6 MEM16(0x90E6)
 #define ram_E2A8 MEM8(0xE2A8)
 #define ram_E2AA MEM8(0xE2AA)
 #define ram_E2B7 MEM8(0xE2B7)
-#define ram_E2C6 MEM16(0xE2C6)
-#define ram_E382 MEM16(0xE382)
-#define ram_td MEM16(0xE4B8)
-#define report_faults BIT(0xFD78, 6)
 #define rolling_antilag_active BIT(0xFDF8, 2)
-
-BLOCK(0x2BBB6, ignition_2bbb6)
-{
-    if (!flag_FD50_0) goto loc_2bbc0;
-    ram_td = ZEROS;
-    return resume(0x2BBDA);
-loc_2bbc0:
-    if (!lv_ign_coil) return resume(0x2BBCA);
-    r12 = 0x4724;
-    return resume(0x2BBCE);
-}
-
-BLOCK(0x2BEBC, ignition_2bebc)
-{
-    if (flags.unequal) return resume_long(0x2C278);
-}
-
-BLOCK(0x2BEC8, ignition_2bec8)
-{
-    if (flags.unequal) return resume_long(0x2C278);
-    if (!flag_FD50_0) goto loc_2bed4;
-    return resume_long(0x2C278);
-loc_2bed4:
-    if (!opst_stop) goto loc_2bedc;
-    return resume_long(0x2C278);
-loc_2bedc:
-    if (!opst_start) goto loc_2bee4;
-    return resume_long(0x2C278);
-loc_2bee4:
-    if (report_faults) goto loc_2beec;
-    return resume_long(0x2C278);
-loc_2beec:
-    if (!flt_crank_cam_sync) goto loc_2bef4;
-    return resume_long(0x2C278);
-loc_2bef4:
-    if (!flag_FD76_13) goto loc_2befc;
-    return resume_long(0x2C278);
-loc_2befc:
-    rl4 = ram_401CF;
-    if (rl4) return resume_long(0x2C272);
-}
-
-BLOCK(0x2BFD6, ignition_2bfd6)
-{
-    if (flags.below) return resume_long(0x2C280);
-}
-
-BLOCK(0x2C088, ignition_2c088)
-{
-    if (flags.above) return resume_long(0x2C1E6);
-}
-
-BLOCK(0x2C0BA, ignition_2c0ba)
-{
-    if (flags.equal) return resume_long(0x2C1E6);
-}
-
-BLOCK(0x2C0C2, ignition_2c0c2)
-{
-    fault_type = ZEROS;
-    return resume_long(0x2C1E6);
-}
-
-BLOCK(0x2C0EE, ignition_2c0ee)
-{
-    if (flags.equal) return resume_long(0x2C1E6);
-    r4 = 0xFFDF;
-    ram_410E6 &= r4;
-    return resume_long(0x2C1E6);
-}
-
-BLOCK(0x2C0FE, ignition_2c0fe)
-{
-    fault_type = ZEROS;
-    return resume_long(0x2C1E6);
-}
 
 BLOCK(0x2C2E8, ignition_2c2e8)
 {
@@ -363,44 +256,6 @@ BLOCK(0x2D240, ignition_2d240)
     r7 = r6;
     iga_ramp_lim_active = 0;
     return resume_long(0x2D32C);
-}
-
-BLOCK(0x2D442, reset_ignition_flags)
-{
-    ign_tq_red_req_b = 0;
-    ign_tq_red_req_a = 0;
-    ign_ramp_hold_flag = 0;
-    flag_FD30_2 = 0;
-    flag_FD30_3 = 0;
-    lv_tra_iga = 0;
-    flag_FD2C_3 = 0;
-    flag_FD2C_4 = 0;
-    flag_FD2C_5 = 0;
-    flag_FD32_10 = 0;
-    flag_FD2C_6 = 0;
-    flag_FD32_11 = 0;
-    flag_FD36_8 = 0;
-    r4 = 0x8000;
-    iga_trim_blend = r4;
-    rl4 = 0x80;
-    iga_tra_knk = rl4;
-    r4 = 0x8000;
-    iga_cs_is = r4;
-    ram_40840 = r4;
-}
-
-BLOCK(0x2D47C, ignition_2d47c)
-{
-    rl4 = 0x80;
-    iga_mv_knk = rl4;
-    rl5 = 0x80;
-    iga_ch = rl5;
-    rl3 = 0x80;
-    iga_ch_2 = rl3;
-    r4 = 0x8000;
-    ram_E382 = r4;
-    ram_40848 = r4;
-    ram_E2C6 = r4;
 }
 
 BLOCK(0x2DD6C, ignition_2dd6c)

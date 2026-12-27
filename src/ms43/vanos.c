@@ -303,10 +303,17 @@ void ivvt_pwm_vb_cor(void) /* 430069: 0x58504; name inferred */
     tab_axis_x_u8(ldpm_vb_1, vb);
     ti_add_dly = (uint16)tab_curve_u8(ip_ti_add_dly__vb) << 3;
 #if SW_GEN >= 430055
+#ifdef MS43X
+    if (ms43x_ignition_cut)
+        ram_td = 0;
+    else
+        ram_td = add_u16_s16_sat(tab_curve_u16(lv_ign_coil ? ip_td_pc__vb : ip_td_300__vb), (sint8)td_as << 4);
+#else
     if (lv_ign_coil)
         ram_td = add_u16_s16_sat(tab_curve_u16(ip_td_pc__vb), (sint8)td_as << 4);
     else
         ram_td = add_u16_s16_sat(tab_curve_u16(ip_td_300__vb), (sint8)td_as << 4);
+#endif
     ign_xe4bc_update();
 #else   /* one curve; the td_mpl request (ign_xe4bc_update in 430069) is written inline */
     ram_td = add_u16_s16_sat(tab_curve_u16(ip_td_300__vb), (sint8)td_as << 4);

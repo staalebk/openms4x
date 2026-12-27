@@ -905,7 +905,9 @@ static void s_switch(Gen *g, Node *s) {
             g_emitf(g, "jmpr cc_UGT, %s", dl);
             if (sz == 1) g_emitf(g, "movbz r%d, %s", r, cc_rname(r, 1));
             g_emitf(g, "shl r%d, #1", r);
-            g_emitf(g, "add r%d, #0xFFFF", r);
+            int table = cc_bound_address(tsym, -1);
+            int near = table < 0 ? 0xFFFF : cc_near_addr(table + 0x80000);
+            g_emitf(g, "add r%d, #0x%04X", r, near & 0xFFFF);
             g_emitf(g, "mov r%d, [r%d]", r, r);
             g_emitf(g, "jmpi cc_UC, [r%d]", r);
             for (v = lo; v < lo + span; v++)
