@@ -30,6 +30,14 @@ extern void er_calc(void), ivvt_pwm_vb_cor(void), lam_ctl_init(void);
 extern void tco_ex_plaus_dly_b(void);
 
 /* Power-up initialization of CAN/AMT, ASR/SCC, ADC latches, and diagnostic timers. */
+#ifdef MS43X
+extern void f_441EC(void);
+#define sample_flex_fuel f_441EC
+#endif
+#if MS43X == 2
+extern void f_4B544(void);
+#define ms43x_tipr_calc f_4B544
+#endif
 void sys_powerup_state_init(void) /* 430069: 0x30030 */
 {
     can_amt_state_init();
@@ -58,12 +66,18 @@ void sys_powerup_state_init(void) /* 430069: 0x30030 */
         tco_raw_diag();
     }
     toil = tco;
+#ifdef MS43X
+    sample_flex_fuel();
+    map_sched_rr();
+#else
     toil_diag();
+#endif
     b_FD34_10 = 1;
     map_sched_rr();
     map_sched_rr();
     map_sched_rr();
     map_sched_rr();
+#ifndef MS43X
     map_sched_rr();
     tipr_syn_ee_check();
     immo_rom_record_select();
@@ -79,6 +93,7 @@ void sys_powerup_state_init(void) /* 430069: 0x30030 */
         FLT_REPORT4C(FLT_084, c_6D7C6, c_abc_inc_tout_imob, c_abc_max_tout_imob, flt_immo_timeout)
         immo_cc_rx_arm();
     }
+#endif
     fuc_v_range_check();
     gear = 0;
 #if SW_GEN >= 430055
@@ -88,7 +103,9 @@ void sys_powerup_state_init(void) /* 430069: 0x30030 */
     adc_e534_e536_latch_init();
     pvs_fac_shift_calc();
     pvs_diag_state_init();
+#ifndef MS43X
     teg_adc_convert();
+#endif
 #if SW_GEN >= 430055
     ee_load_rec_v401d8();
     if (c_conf_cru_main_swi != 0)
@@ -186,7 +203,11 @@ void sys_powerup_state_init(void) /* 430069: 0x30030 */
     fmem_bank_b_flags_clear();
     ivvt_pwm_vb_cor();
     x_E3D2 = 2;
+#if MS43X == 2
+    ms43x_tipr_calc();
+#else
     tipr_calc();
+#endif
     fuel_ti_banks_init();
     map_calc_tco();
     lam_ctl_init();

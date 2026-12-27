@@ -840,6 +840,11 @@ extern const uint16 c_n_hys_vim; /* 430069: 0x707A4 */
 extern const uint8 c_maf_hys_vim; /* 430069: 0x70BC8 */
 extern const uint8 c_tco_min_vim; /* 430069: 0x70D0D */
 extern void tab_axis_x_u16_idx(uint32 p, uint16 v);
+#if MS43X == 1
+#define DISA_FULL_LOAD_INPUT maf_high_byte
+#else
+#define DISA_FULL_LOAD_INPUT x_E34B
+#endif
 void disa_flap_ctrl_update(void) /* 430069: 0x2FED6; name inferred */
 {
 	uint16 n;
@@ -856,7 +861,7 @@ void disa_flap_ctrl_update(void) /* 430069: 0x2FED6; name inferred */
 			b_FDCC_13 = 0;
 	} else {
 		tab_axis_y_u16_idx(ldp_n_vim__pvs_fl_vim, n);
-		if (tab_curve_u8_idx(id_pvs_fl_vim__n_vim) > x_E34B) {
+		if (tab_curve_u8_idx(id_pvs_fl_vim__n_vim) > DISA_FULL_LOAD_INPUT) {
 			tab_axis_y_u16_idx(ldpm_n_vim_1, v_411BC);
 			tab_axis_x_u16_idx(ldp_maf__vim_pl, v_411BA);
 			if (tab_map_u8_idx(id_vim_pl__n_vim__maf) == 0) {
@@ -882,6 +887,7 @@ void disa_flap_ctrl_update(void) /* 430069: 0x2FED6; name inferred */
 		}
 	}
 }
+#undef DISA_FULL_LOAD_INPUT
 
 /* opstate_full_load_and_ac_step (037 f37_3EFC8): per-call checks of thr against the curves id_pvs_fl_ivvt__n/2 (pvs_above_ivvt_full_load_threshold, pvs_at_full_load_threshold
    with ac_delay on its rising edge, lv_rly_acc_trig_vl at c_pvs_fl_accin), the five-state machine full_load_state (0 wait for

@@ -6,3 +6,5 @@ f_45C80 args132 push-result
 f_3E352 wide-chain
 # Preserve the erased space before the part-load cam lookup.
 f_32C92 gap=33B2C:150
+f_5D776 reload-test
+f_5D8D4 reload-test

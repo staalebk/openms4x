@@ -6,8 +6,6 @@
 #define axis_y_word(a, b, c) invoke(0x50114, a, b, c)
 #define c_conf_load MEM8(0x0DF3)
 #define c_eng_disp MEM16(0x0756)
-#define c_maf_kgh_diag_ini MEM16(0x075A)
-#define c_map_diag_ini MEM16(0x0758)
 #define c_map_max_diag MEM16(0x0DF4)
 #define c_map_min_diag MEM16(0x0DF6)
 #define calculate_airflow() call(0x3B8D2)
@@ -45,18 +43,6 @@
 #define scale_ratio(a, b, c) invoke(0x16B82, a, b, c)
 #define table_word(a, b) invoke(0x50168, a, b)
 #define tia MEM8(0x8432)
-
-BLOCK(0x16B94, select_load_reference)
-{
-    rl4 = c_conf_load;
-    if (!rl4) goto loc_16ba0;
-    r4 = c_maf_kgh_diag_ini;
-    goto loc_16ba4;
-loc_16ba0:
-    r4 = c_map_diag_ini;
-loc_16ba4:
-    maf_kgh_diag = r4;
-}
 
 BLOCK(0x3B50A, calculate_load)
 {

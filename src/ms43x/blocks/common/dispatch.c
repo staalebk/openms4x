@@ -12,14 +12,11 @@
 #define fn_5114a() call(0x5114A)
 #define ignition_blend MEM8(0x8484)
 #define immo_cutout_flags_update() call(0x2FCE4)
-#define map_sched_rr() call(0x433D8)
 #define opst_puc BIT(0xFD2C, 12)
 #define ram_403C0 MEM8(0x83C0)
 #define ram_403C1 MEM8(0x83C1)
 #define ram_E402 MEM16(0xE402)
-#define reset_ignition_flags() call(0x2D442)
 #define sa_pump_relay_cmd BIT(0xFDCE, 12)
-#define select_lambda_variant() call(0x16D8A)
 #define torque_control() call(0x3FCCC)
 
 BLOCK(0x1029A, dispatch_1029a)
@@ -48,11 +45,6 @@ BLOCK(0x17F2E, dispatch_17f2e)
     if (flags.below) return resume_long(0x18868);
 }
 
-BLOCK(0x1DB3E, dispatch_1db3e)
-{
-    select_lambda_variant();
-}
-
 BLOCK(0x1F41A, dispatch_1f41a)
 {
     ram_E402 = ZEROS;
@@ -61,17 +53,6 @@ BLOCK(0x1F41A, dispatch_1f41a)
     immo_cutout_flags_update();
     flag_FD34_2 = 1;
     return;
-}
-
-BLOCK(0x30086, dispatch_30086)
-{
-    flex_fuel();
-    map_sched_rr();
-}
-
-BLOCK(0x30224, dispatch_30224)
-{
-    reset_ignition_flags();
 }
 
 BLOCK(0x360EA, dispatch_360ea)

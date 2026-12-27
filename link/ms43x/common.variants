@@ -1,12 +1,14 @@
 # 430069  MS43X  translation unit (- binds calls to an existing entry)
 1279C    1279C   hw_init.c
 16C0A    16C0A   sensors.c
+1DB3E    1DB3E   hw_init.c
 1F0AE    1F0AE   fuel.c
 1FB76    1FB76   ds2_diag.c
 25B84    25B84   ds2_diag.c
 25C1E    25C1E   ds2_diag.c
 27F06    27F06   ds2_diag.c
 28618    28618   ds2_diag.c
+29022    29022   hw_init.c
 29B6A    29B6A   hw_init.c
 2A1F2    2A1EA   fuel.c
 2A3EC    2A3EC   opstate.c
@@ -14,6 +16,7 @@
 2BE92    2BE92   util.c
 2C27C    2D442   util.c
 2C2E0    2C2AE   ignition.c
+30030    30030   sys_init.c
 30418    30418   eeprom.c
 32C92    32C92   vanos_main.c
 3B518    3BB62   -

@@ -1,6 +1,9 @@
+1DCC8    1DCC8   util.c
 30000    30000   sys_init.c
 3D6EC    3D6EC   eeprom.c
 3E2BA    3E352   secondary_air.c
 3F044    3F044   scheduler.c
 45470    45434   util.c
 45474    45C80   fuel.c
+5D776    5D776   vanos.c
+5D8D4    5D8D4   vanos.c

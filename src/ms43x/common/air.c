@@ -32,3 +32,18 @@ void eng_load_calc(void) /* 430069: 0x3B4B2 */
     maf_flow = flow;
     eng_load = load_per_rev(flow >> 1, rpm);
 }
+
+/* Seed the diagnostic filter in the units used by the selected sensor. */
+extern const unsigned char c_70DF3;
+extern const u16 c_70758, c_7075A;
+extern u16 x_E326;
+#define c_conf_load c_70DF3
+#define c_map_diag_ini c_70758
+#define c_maf_kgh_diag_ini c_7075A
+#define maf_kgh_diag x_E326
+#define select_load_reference f_16B94
+
+void select_load_reference(void)
+{
+    maf_kgh_diag = c_conf_load ? c_maf_kgh_diag_ini : c_map_diag_ini;
+}

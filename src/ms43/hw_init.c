@@ -196,8 +196,15 @@ void wall_temp_avg_update(void) /* 430069: 0x188D4 */
     temp_mmv_sub_ex_stop_down = (teg_dew_acc_up_b1 >> 1) + (teg_dew_acc_up_b2 >> 1);
 }
 
+#ifdef MS43X
+extern void f_16D8A(void);
+#define select_lambda_variant f_16D8A
+#endif
 void conf_init(void) /* 430069: 0x1DB3E; name inferred */
 {
+#ifdef MS43X
+    select_lambda_variant();
+#else
     switch (c_conf_cat) {
     case 0:
         if (!flag_vb_low_supply) {
@@ -243,6 +250,7 @@ void conf_init(void) /* 430069: 0x1DB3E; name inferred */
         flag_eol_mode_active = 1;
         cfg_cat_2bank_4o2 = 1;
     }
+#endif
     mil_conf_select();
     if (c_conf_ecf == 0)
         cfg_o2_dn_present = 0;
@@ -256,10 +264,12 @@ void conf_init(void) /* 430069: 0x1DB3E; name inferred */
         b_FD1C_4 = 0;
     else
         b_FD1C_4 = 1;
+#if MS43X != 2
     if (c_conf_can_cal == 0)
         b_FD1C_5 = 0;
     else
         b_FD1C_5 = 1;
+#endif
     ee_load_rec_bfd9c();
     ee_load_rec_v406b2();
 }
@@ -436,6 +446,7 @@ void ds2_session_mode_reset(void) /* 430069: 0x29022 */
         }
         ds2_act_purge_state = 0;
     }
+#ifndef MS43X
     if (cfg_sa_diag_dis) {
         if (sa_diag_state != 0) {
             if (sa_diag_state != 2)
@@ -443,12 +454,15 @@ void ds2_session_mode_reset(void) /* 430069: 0x29022 */
             sa_diag_state = 0;
         }
     } else {
+#endif
         if (sa_diag_state != 0) {
             if (sa_diag_state != 2)
                 sa_diag_timers();
             sa_diag_state = 0;
         }
+#ifndef MS43X
     }
+#endif
     ds2_reset_dmtl_eol_test();
     dmtl_diag_result = 0;
     v_40179 = 0;

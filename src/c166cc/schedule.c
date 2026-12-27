@@ -293,6 +293,11 @@ char **cc_schedule(const char *name, char **lines, int *size) {
             label(t[2])) bind(t,2,t->a,"rl4");
         if (has(opts,"alt-store") && eq(t->op,"movb") && t->b[0]=='#' &&
             eq(t[1].op,"movb") && eq(t[1].b,t->a)) bind(t,2,t->a,"rl5");
+        /* Recover the reload at a former control-flow join. */
+        if (has(opts,"reload-test") && eq(t->op,"cmp") && eq(t->b,"#0") &&
+            eq(t[-1].op,"mov") && eq(t[-1].b,t->a) && !strncmp(t[-1].a,"[0x",3) &&
+            eq(t[1].op,"jmpr") && (eq(t[1].a,"cc_EQ") || eq(t[1].a,"cc_NE")))
+            *t=ins("mov",t->a,t[-1].a);
         if (has(opts,"push-result") && is(*t,"movbz","r5","rl4") &&
             is(t[1],"mov","[-r0]","r5")) bind(t,2,"r5","r4");
         schedule_args(t,opts);

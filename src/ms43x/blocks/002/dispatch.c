@@ -9,8 +9,6 @@
 #define c_tco_min_ch_3 MEM8(0x0CF8)
 #define cps_flow_map_lookup() call(0x20944)
 #define curve_byte() call(0x50262)
-#define ee_load_rec_bfd9c() call(0x55F58)
-#define ee_load_rec_v406b2() call(0x1BDBE)
 #define flag_FD06_6 BIT(0xFD06, 6)
 #define flag_FD2A_12 BIT(0xFD2A, 12)
 #define flag_FD34_9 BIT(0xFD34, 9)
@@ -20,7 +18,6 @@
 #define flag_FD94_7 BIT(0xFD94, 7)
 #define flag_at_in_gear BIT(0xFD9C, 8)
 #define flag_iga_overrun_act BIT(0xFD9E, 4)
-#define fn_4b544() call(0x4B544)
 #define fn_4b792() call(0x4B792)
 #define fn_5022a() call(0x5022A)
 #define fn_51a64() call(0x51A64)
@@ -47,20 +44,7 @@
 #define select_threshold() call(0x2A3A8)
 #define sfr_cc28_p74_reset() call(0x5E240)
 #define state_t_sdl_cp MEM8(0x8136)
-#define t_iga_ch MEM16(0xE3CE)
 #define tco MEM8(0x8433)
-
-BLOCK(0x1DB6A, dispatch_1db6a)
-{
-    ee_load_rec_bfd9c();
-    ee_load_rec_v406b2();
-    return;
-}
-
-BLOCK(0x1DCC8, dispatch_1dcc8)
-{
-    return;
-}
 
 BLOCK(0x20226, dispatch_20226)
 {
@@ -129,11 +113,6 @@ loc_2a3da:
     flag_FD2A_12 = 1;
 loc_2a3e4:
     return;
-}
-
-BLOCK(0x302E8, dispatch_302e8)
-{
-    fn_4b544();
 }
 
 BLOCK(0x433DE, dispatch_433de)
@@ -222,17 +201,6 @@ BLOCK(0x43A7C, dispatch_43a7c)
 BLOCK(0x58844, dispatch_58844)
 {
     sa_diag_release_ctrl();
-}
-
-BLOCK(0x5D7A6, dispatch_5d7a6)
-{
-    r4 = t_iga_ch;
-    if (!r4) return resume(0x5D7F0);
-}
-
-BLOCK(0x5D8DC, dispatch_5d8dc)
-{
-    if (flags.above) return resume(0x5D95C);
 }
 
 BLOCK(0x5DDAA, dispatch_5ddaa)

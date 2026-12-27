@@ -171,8 +171,10 @@ void rom_cal_ident_check(void) /* 430069: 0x1DACE */
 
 void cal_blk_chk_slot(void) /* 430069: 0x1DCC8 */
 {
+#if MS43X != 2
     sens_cyl_byte_copy_dispatch(0x3000 + (uint16)cyl_idx_cur * 0x56, 0x002B);
     fv_41CE8 = cyl_idx_cur;
+#endif
 }
 
 void cal_blk_chk_bank0(void) /* 430069: 0x1DCF2 */ { sens_cyl_byte_copy_dispatch(0x3204, 0x0102); fv_41CEA = 0x10; }
