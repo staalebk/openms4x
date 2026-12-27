@@ -248,7 +248,7 @@ def compile_units(version):
     extra.update({
         '001': {0x4467E: (610, logger), 0x4461A: (22, saturated_add),
                 0x44630: (52, scale_product), 0x4456C: (172, boost_target)},
-        '002': {0x44622: (22, saturated_add), 0x44638: (52, scale_product),
+        '002': {0x44686: (630, logger), 0x44622: (22, saturated_add), 0x44638: (52, scale_product),
                 0x44576: (172, boost_target)},
     }[version])
     expected.update({a: n for a, (n, _) in extra.items()})
