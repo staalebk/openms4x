@@ -10,7 +10,7 @@ from ms43_build import write_atomic
 import ms43_hashes
 from ms43x_base import CACHE, ROOT
 from ms43x_cc import compile_units
-from ms43x_map import plan
+from ms43x_map import plan, reuse
 
 PROGRAM = 0x70000
 IMAGE = 0x80000
@@ -25,7 +25,7 @@ def ranges(text):
             continue
         address, kind = line.split()
         start = int(address, 16)
-        if kind not in ('C', 'X', 'F', 'L') or not 0 <= start < PROGRAM:
+        if kind not in ('C', 'X', 'F', 'L', 'R') or not 0 <= start < PROGRAM:
             raise ValueError('invalid range: ' + line)
         if starts and start <= starts[-1][0]:
             raise ValueError('out of order: ' + line)
@@ -49,11 +49,12 @@ def extract(spans, image):
     return b''.join(image[a:b] for a, b, kind in spans if kind == 'L')
 
 
-def link(spans, base, units, local):
+def link(spans, base, units, local, reused=None):
     # Start empty. Each byte has one producer. Never copy a failing C unit
     # from the release or fall back to a donor image.
     out = bytearray()
     pos = 0
+    stock = dict(reused or {})
     pending = dict(units)
     for start, end, kind in spans:
         if len(out) != start:
@@ -66,15 +67,16 @@ def link(spans, base, units, local):
             length = end - start
             out.extend(local[pos:pos + length])
             pos += length
-        elif kind == 'X':
+        elif kind in ('R', 'X'):
+            blocks = pending if kind == 'X' else stock
             while len(out) < end:
-                code = pending.pop(len(out), None)
+                code = blocks.pop(len(out), None)
                 if not code:
-                    raise ValueError(f'missing custom C unit at {len(out):05X}')
+                    raise ValueError(f'missing {kind} unit at {len(out):05X}')
                 out.extend(code)
         if len(out) != end:
             raise ValueError(f'wrong section length at {start:05X}')
-    if pos != len(local) or pending or len(out) != PROGRAM:
+    if pos != len(local) or pending or stock or len(out) != PROGRAM:
         raise ValueError('unused local bytes, misplaced C units or incomplete program')
     return bytes(out)
 
@@ -94,7 +96,7 @@ def coverage(spans, path):
                 if a >= start + size:
                     break
                 if b > start:
-                    count[kind] += min(b, start + size) - max(a, start)
+                    count['C' if kind == 'R' else kind] += min(b, start + size) - max(a, start)
             if count['C'] == size:
                 totals['whole'] += 1
                 continue
@@ -135,6 +137,7 @@ def build(version, repo, rebuild=False, review_map=False):
     if ms43_hashes.sha256(base) != ms43_hashes.of(430069)['ci_source_code']:
         raise ValueError('bad C baseline, rerun make ms43x-base')
     units = compile_units(version)
+    moves = reuse(LAYOUT / f'{version}.reuse', CACHE / 'coverage.tsv', base)
     catalog = json.loads((LAYOUT / f'{version}.json').read_text())
     cache = CACHE / tag
     output = ROOT / 'images' / tag
@@ -148,14 +151,14 @@ def build(version, repo, rebuild=False, review_map=False):
         if any(b[:PROGRAM] != sample[:PROGRAM] for b in refs.values()):
             raise ValueError('release variants do not share a program')
     if review_map:
-        proposed = plan(base, CACHE / 'coverage.tsv', units, sample)
+        proposed = plan(base, CACHE / 'coverage.tsv', units, sample, moves)
         (cache / 'proposed.map').write_text(proposed)
         print('Review', cache / 'proposed.map')
         return
     spans = ranges((LAYOUT / f'{version}.map').read_text())
     local_path = cache / 'unported.bin'
     local = local_path.read_bytes() if rebuild else extract(spans, sample)
-    program = link(spans, base, units, local)
+    program = link(spans, base, units, local, moves[0])
     if not rebuild and program != sample[:PROGRAM]:
         off = next(i for i, (a, b) in enumerate(zip(program, sample)) if a != b)
         raise ValueError(f'{tag}: first program difference at 0x{off:05X}')
@@ -178,7 +181,7 @@ def build(version, repo, rebuild=False, review_map=False):
     counts = Counter()
     for a, b, kind in spans:
         counts[kind] += b - a
-    print(f"{tag}: {counts['C']} stock C, {counts['X']} custom C, {counts['F']} erased, "
+    print(f"{tag}: {counts['C'] + counts['R']} stock C, {counts['X']} custom C, {counts['F']} erased, "
           f"{counts['L']} local program bytes, plus {IMAGE - PROGRAM} per calibration")
     print(f'{len(results)} verified images in {output}')
 

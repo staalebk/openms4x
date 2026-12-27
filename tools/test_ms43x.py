@@ -70,8 +70,9 @@ class Layout(unittest.TestCase):
     def check_sources(self, version, image):
         base = (x.CACHE / 'base.bin').read_bytes()
         units = x.compile_units(version)
+        moves = x.reuse(x.LAYOUT / f'{version}.reuse', x.CACHE / 'coverage.tsv', base)
         layout = (x.LAYOUT / f'{version}.map').read_text()
-        self.assertEqual(x.plan(base, x.CACHE / 'coverage.tsv', units, image), layout)
+        self.assertEqual(x.plan(base, x.CACHE / 'coverage.tsv', units, image, moves), layout)
         spans = x.ranges(layout)
         local = x.extract(spans, image)
         self.assertEqual(len(local), sum(b - a for a, b, k in spans if k == 'L'))
@@ -80,7 +81,7 @@ class Layout(unittest.TestCase):
         # A wrong C byte must be visible in the output, even with the right donor.
         addr = min(units)
         units[addr] = bytes([units[addr][0] ^ 1]) + units[addr][1:]
-        bad = x.link(spans, base, units, local)
+        bad = x.link(spans, base, units, local, moves[0])
         self.assertNotEqual(bad[addr], image[addr])
         with self.assertRaises(ValueError):
             x.checked(version, 'bad C', bad + image[x.PROGRAM:], x.ms43_hashes.sha256(image))
