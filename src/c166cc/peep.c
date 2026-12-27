@@ -1023,6 +1023,24 @@ static void expand_bit_long(Lines *L, int i) {
 extern int cc_ms43x;
 extern char **cc_schedule(const char *, char **, int *);
 
+/* Preserve a hole in a release at an existing branch boundary. Do this
+ * before assembly so the assembler still resolves all branch targets. */
+static void reserve_gap(Lines *lines, int org) {
+    int start, bytes = cc_match_gap(org, &start);
+    if (!bytes) return;
+    Lay layout;
+    layout_lines(lines->s, lines->n, org, &layout, 0);
+    int i = 0;
+    while (i < lines->n && layout.addrs[i] < start) i++;
+    int valid = i && i < lines->n && layout.addrs[i] == start &&
+        ends_colon(lines->s[i]) && (!strncmp(skip_ws(lines->s[i-1]), "jmpa cc_UC,", 11) ||
+                                    !strncmp(skip_ws(lines->s[i-1]), "jmpr cc_UC,", 11));
+    lay_free(&layout);
+    if (!valid) cc_raise("gap at %05X requires a non-fallthrough label", start);
+    for (int j = 0; j < bytes; j += 2)
+        lines_ins(lines, i, sdup("    dw 0xFFFF"));
+}
+
 int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *len,
                       char *err, size_t errcap) {
     int n1 = n, n2 = 0, n3 = 0;
@@ -1049,6 +1067,7 @@ int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *le
         for (i = 0; i < n3; i++) free(c[i]);
         free(c);
     }
+    reserve_gap(&L, org);
     for (attempt = 0; attempt < 20; attempt++) {
         char *src = join_lines(L.s, L.n);
         unsigned char *bytes = NULL;

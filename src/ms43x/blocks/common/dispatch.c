@@ -2,7 +2,6 @@
 #include "../abi.h"
 
 #define blend() call(0x51850)
-#define cam_blend MEM8(0x8486)
 #define ds2_adapt_init_and_reset() call(0x407AA)
 #define ds2_reply_nak() call(0x1FFB6)
 #define flag_FD34_0 BIT(0xFD34, 0)
@@ -171,26 +170,6 @@ BLOCK(0x30086, dispatch_30086)
 BLOCK(0x30224, dispatch_30224)
 {
     reset_ignition_flags();
-}
-
-BLOCK(0x339EA, dispatch_339ea)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x33A16, dispatch_33a16)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x33AEE, dispatch_33aee)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x33B1A, dispatch_33b1a)
-{
-    r14 = (s8)cam_blend;
 }
 
 BLOCK(0x360EA, dispatch_360ea)

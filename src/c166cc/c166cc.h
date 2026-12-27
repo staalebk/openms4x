@@ -571,6 +571,7 @@ typedef struct FileResult {
 } FileResult;
 FileResult cc_compile_file(const char *path, const char *only);
 
+int cc_match_gap(int org, int *address);
 int cc_match_option(int org, const char *key);
 char **cc_peephole(char **lines, int *n, int org);
 char **cc_merge_extr(char **lines, int n, int *nout);

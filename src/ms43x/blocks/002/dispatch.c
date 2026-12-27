@@ -8,7 +8,6 @@
 #define c_t_cp_3 MEM16(0x0854)
 #define c_t_ti_ad_1 MEM16(0x090E)
 #define c_tco_min_ch_3 MEM8(0x0CF8)
-#define cam_blend MEM8(0x8486)
 #define cps_flow_map_lookup() call(0x20944)
 #define curve_byte() call(0x50262)
 #define ee_load_rec_bfd9c() call(0x55F58)
@@ -41,7 +40,6 @@
 #define n_max_av MEM8(0x83EA)
 #define opst_start BIT(0xFD2C, 8)
 #define opst_stop BIT(0xFD2C, 7)
-#define pvs_above_ivvt_full_load_threshold BIT(0xFD38, 14)
 #define ram_403F1 MEM8(0x83F1)
 #define ram_4071E MEM16(0x871E)
 #define lam_state_2_bank_1 MEM16(0x8C70)
@@ -167,31 +165,6 @@ BLOCK(0x2AE12, dispatch_2ae12)
 BLOCK(0x302E8, dispatch_302e8)
 {
     fn_4b544();
-}
-
-BLOCK(0x32ECC, dispatch_32ecc)
-{
-    update_warmup();
-}
-
-BLOCK(0x33ACC, dispatch_33acc)
-{
-    if (!pvs_above_ivvt_full_load_threshold) return resume(0x33BC2);
-}
-
-BLOCK(0x33BF0, dispatch_33bf0)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x33C1C, dispatch_33c1c)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x3487C, dispatch_3487c)
-{
-    update_warmup();
 }
 
 BLOCK(0x433DE, dispatch_433de)

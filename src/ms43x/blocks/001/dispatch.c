@@ -2,10 +2,8 @@
 #include "../abi.h"
 
 #define ac_load_delay_tmr MEM16(0xE3B0)
-#define blend() call(0x51850)
 #define build_log_packet() call(0x4467E)
 #define c_conf_n_max MEM8(0x131E)
-#define cam_blend MEM8(0x8486)
 #define flag_FD2A_12 BIT(0xFD2A, 12)
 #define flag_FD4A_7 BIT(0xFD4A, 7)
 #define flag_FD50_0 BIT(0xFD50, 0)
@@ -59,30 +57,6 @@ loc_2a3e4:
 BLOCK(0x2AE12, dispatch_2ae12)
 {
     fn_4b394();
-}
-
-BLOCK(0x33B5E, dispatch_33b5e)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x33B8A, dispatch_33b8a)
-{
-    r14 = (s8)cam_blend;
-}
-
-BLOCK(0x33BB8, dispatch_33bb8)
-{
-    r14 = (s8)cam_blend;
-    r13 = restore();
-    blend();
-}
-
-BLOCK(0x33C00, dispatch_33c00)
-{
-    r14 = (s8)cam_blend;
-    r13 = restore();
-    blend();
 }
 
 BLOCK(0x433DE, dispatch_433de)

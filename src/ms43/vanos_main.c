@@ -264,6 +264,18 @@ extern struct camctl_rec v_40928, v_40A96;
 inline bit any2(bit a, bit b) { return a || b; }
 
 /* Initialize VANOS bank-A control state and bitfields. */
+#ifdef MS43X
+extern sint8 v_s8_40486;
+/* One blend factor selects the idle, full-load and part-load cam targets. */
+#define CAM_BLEND(stock) v_s8_40486
+#else
+#define CAM_BLEND(stock) (stock)
+#endif
+#if MS43X == 2
+extern void f_3E162(void);
+#define update_warmup f_3E162
+#endif
+
 void vanos_bank_a_ctrl_init(void) /* 430069: 0x32C92 */
 {
     uint16 i;
@@ -329,7 +341,11 @@ void vanos_bank_a_ctrl_init(void) /* 430069: 0x32C92 */
             PWM_STOP_EX
             DUTY_EX
             vo = sub_u16_sat(sub_u16_sat(add_u16_sat(add_u16_sat(c_cam_op_in, c_cam_op_ex) >> 1, 0x93), c_cam_ini_in), c_cam_ini_ex);
+#if MS43X == 2
+            update_warmup();
+#else
             vo_cor_calc();
+#endif
         }
         goto end;
     }
@@ -537,8 +553,8 @@ void vanos_bank_a_ctrl_init(void) /* 430069: 0x32C92 */
             if (opst_idle) {
                 tab_axis_x_u16(ldpm_n_13, n_engine);
                 tab_axis_y_u16(ldpm_maf_ivvt_1, maf_ivvt);
-                v_40215 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_is__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_in_is__n__maf_iv), v_40207);
-                v_40213 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_is__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_ex_is__n__maf_iv), v_40206);
+                v_40215 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_is__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_in_is__n__maf_iv), CAM_BLEND(v_40207));
+                v_40213 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_is__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_ex_is__n__maf_iv), CAM_BLEND(v_40206));
                 if (b_FD30_5) {
                     v_40215 = add_u8_s16_sat(v_40215, (sint8)(cam_sp_in_lgrd - 0x80));
                     b_FD30_5 = 0;
@@ -555,17 +571,28 @@ void vanos_bank_a_ctrl_init(void) /* 430069: 0x32C92 */
             } else {
                 tab_axis_x_u16(ldpm_n_5, n_engine);
                 if (pvs_above_ivvt_full_load_threshold) {
-                    v_40215 = lerp_u8_q5(tab_curve_u8(ip_cam_sp_tco_1_in_fl__n), tab_curve_u8(ip_cam_sp_tco_2_in_fl__n), v_40209);
-                    v_40213 = lerp_u8_q5(tab_curve_u8(ip_cam_sp_tco_1_ex_fl__n), tab_curve_u8(ip_cam_sp_tco_2_ex_fl__n), v_40208);
+                    v_40215 = lerp_u8_q5(tab_curve_u8(ip_cam_sp_tco_1_in_fl__n), tab_curve_u8(ip_cam_sp_tco_2_in_fl__n), CAM_BLEND(v_40209));
+                    v_40213 = lerp_u8_q5(tab_curve_u8(ip_cam_sp_tco_1_ex_fl__n), tab_curve_u8(ip_cam_sp_tco_2_ex_fl__n), CAM_BLEND(v_40208));
                 } else {
                     tab_axis_y_u16(ldpm_maf_ivvt_2, maf_ivvt);
+#if MS43X != 2
                     if (flag_eol_mode_active) {
-                        v_40215 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_pl__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_in_pl__n__maf_iv), v_40209);
-                        v_40213 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_pl__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_ex_pl__n__maf_iv), v_40208);
+#endif
+                        v_40215 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_pl__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_in_pl__n__maf_iv), CAM_BLEND(v_40209));
+                        v_40213 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_pl__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_ex_pl__n__maf_iv), CAM_BLEND(v_40208));
+#if MS43X != 2
                     } else {
-                        v_40215 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_pl__n__maf_iv), (uint16)(uint8)(c_cam_ini_in - ((uint16)((c_cam_ini_in - tab_map_u8(ip_cam_sp_tco_2_in_pl__n__maf_iv)) * c_fac_cam_sp_pl_cat_var) >> 8)), v_40209);
-                        v_40213 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_pl__n__maf_iv), (uint16)(uint8)(c_cam_ini_ex - ((uint16)((c_cam_ini_ex - tab_map_u8(ip_cam_sp_tco_2_ex_pl__n__maf_iv)) * c_fac_cam_sp_pl_cat_var) >> 8)), v_40208);
+#ifdef MS43X
+                        v_40215 = (uint8)(c_cam_ini_in - ((uint16)((c_cam_ini_in -
+                            lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_pl__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_in_pl__n__maf_iv), CAM_BLEND(v_40209))) * c_fac_cam_sp_pl_cat_var) >> 8));
+                        v_40213 = (uint8)(c_cam_ini_ex - ((uint16)((c_cam_ini_ex -
+                            lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_pl__n__maf_iv), tab_map_u8(ip_cam_sp_tco_2_ex_pl__n__maf_iv), CAM_BLEND(v_40208))) * c_fac_cam_sp_pl_cat_var) >> 8));
+#else
+                        v_40215 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_in_pl__n__maf_iv), (uint16)(uint8)(c_cam_ini_in - ((uint16)((c_cam_ini_in - tab_map_u8(ip_cam_sp_tco_2_in_pl__n__maf_iv)) * c_fac_cam_sp_pl_cat_var) >> 8)), CAM_BLEND(v_40209));
+                        v_40213 = lerp_u8_q5(tab_map_u8(ip_cam_sp_tco_1_ex_pl__n__maf_iv), (uint16)(uint8)(c_cam_ini_ex - ((uint16)((c_cam_ini_ex - tab_map_u8(ip_cam_sp_tco_2_ex_pl__n__maf_iv)) * c_fac_cam_sp_pl_cat_var) >> 8)), CAM_BLEND(v_40208));
+#endif
                     }
+#endif
                     if (b_FD52_13) {
                         if (flag_at_in_gear) {
                             v_40216 = mul_s16_shr8_s8(v_4020C, tab_dmap_bb_u8(NT_f32C92_DMAP2, n_32, x_E329));
@@ -974,7 +1001,11 @@ end:
             vo = sub_u16_sat(sub_u16_sat(i, cam_av_in), cam_av_ex);
         else
             b_FD3A_3 = 0;
+#if MS43X == 2
+        update_warmup();
+#else
         vo_cor_calc();
+#endif
     }
     vanos_cam_ctrl_en = 0;
     v_40930 = v_4092C;
@@ -982,6 +1013,7 @@ end:
     v_40A9E = v_40A9A;
     b_FDA4_6 = 0;
 }
+#undef CAM_BLEND
 
 extern uint16 f_5135C(uint32 x);
 extern uint16 sub_u16_sat(uint16 a, uint16 b);

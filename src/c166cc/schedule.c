@@ -42,12 +42,30 @@ static int has(const char *options, const char *key) {
     return strstr(options,cc_strf(" %s ",key)) != NULL;
 }
 
+static const char *options_for(const char *name) {
+    for (int i=0; i<count; i++)
+        if (eq(policies[i].symbol,name)) return policies[i].options;
+    return NULL;
+}
+
 int cc_match_option(int org, const char *key) {
     if (!count) return 0;
-    const char *name = cc_strf("f_%05X", org);
-    for (int i=0; i<count; i++)
-        if (eq(policies[i].symbol,name)) return has(policies[i].options,key);
-    return 0;
+    const char *opts = options_for(cc_strf("f_%05X", org));
+    return opts && has(opts,key);
+}
+
+int cc_match_gap(int org, int *address) {
+    if (!count) return 0;
+    const char *opts = options_for(cc_strf("f_%05X", org));
+    const char *gap = opts ? strstr(opts, " gap=") : NULL;
+    if (!gap) return 0;
+    unsigned start, length;
+    char term;
+    if (sscanf(gap, " gap=%x:%u%c", &start, &length, &term) != 3 ||
+        term != ' ' || start > 0x7ffff || !length || length > 0x1000 ||
+        ((start | length) & 1)) cc_raise("invalid instruction gap for %05X", org);
+    *address = (int)start;
+    return (int)length;
 }
 
 static Ins parse(const char *s) {
@@ -228,11 +246,12 @@ static void spills(Ins *t, const char *opts) {
 }
 
 char **cc_schedule(const char *name, char **lines, int *size) {
-    const char *opts=NULL;
-    for (int i=0; i<count; i++)
-        if (eq(policies[i].symbol,name)) opts=policies[i].options;
-    if (!opts || eq(opts," shared-return ") || eq(opts," local-returns ") ||
-        eq(opts," wide-exit ") || eq(opts," wide-guard ") || eq(opts," wide-chain ")) return lines;
+    const char *opts = options_for(name);
+    if (!opts) return lines;
+    /* Layout-only policies must preserve labels and switch metadata. */
+    if (eq(opts," shared-return ") || eq(opts," local-returns ") ||
+        eq(opts," wide-exit ") || eq(opts," wide-guard ") ||
+        eq(opts," wide-chain ") || !strncmp(opts," gap=",5)) return lines;
 
     /* Pad lookahead with empty instructions. Never inspect another function. */
     Ins *p=cc_alloc((*size+10)*sizeof *p);
