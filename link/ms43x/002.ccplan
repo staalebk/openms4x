@@ -8,3 +8,6 @@ f_3E352 wide-chain
 f_32C92 gap=33B2C:150
 f_5D776 reload-test
 f_5D8D4 reload-test
+
+f_201AC gap=2023E:22
+f_5DD0E bit-limit=230 gap=5DDC0:10,5DEB0:10

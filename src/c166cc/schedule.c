@@ -245,7 +245,7 @@ char **cc_schedule(const char *name, char **lines, int *size) {
     if (!opts) return lines;
     /* Layout-only policies must preserve labels and switch metadata. */
     if (eq(opts," shared-return ") || eq(opts," local-returns ") ||
-        eq(opts," wide-exit ") || eq(opts," wide-guard ") ||
+        eq(opts," wide-exit ") || strstr(opts," bit-limit=") ||
         eq(opts," wide-chain ") || strstr(opts," gap=") ||
         strstr(opts," cases=")) return lines;
 

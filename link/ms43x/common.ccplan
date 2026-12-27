@@ -14,8 +14,8 @@ f_3F2C0 shared-return
 f_3DEB6 wide-exit
 f_3EC70 local-returns
 f_3EDCC local-returns
-f_40C1A wide-guard
-f_40E7A wide-guard
+f_40C1A bit-limit=180
+f_40E7A bit-limit=180
 # Sparse DS2 commands were tested in a different order from the handlers.
 f_1FB76 cases=0,0x0B,6
 f_25C1E cases=0,0xB0 gap=26A16:6n

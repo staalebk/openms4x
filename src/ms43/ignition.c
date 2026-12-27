@@ -2345,10 +2345,14 @@ void iga_overrun_and_phase_ctrl(void) /* 430069: 0x5DD0E; name inferred */
 	if (opst_idle) {
 		if (vehicle_speed_u8 < c_vs_max_ch_3 && !vanos_in_timer_done && !vanos_ex_timer_done && (b_FD52_11 || b_FD54_1)) {
 			if (teg_dew_b2_dry && teg_dew_b1_dry) {
+#if MS43X == 2
+				t = c_tco_min_ch_3;
+#else
 				if (flag_eol_mode_active)
 					t = c_tco_min_ch_3;
 				else
 					t = c_tco_min_ch_3_cat_var;
+#endif
 				if (t < y_40433 && !flag_at_in_gear) {
 					if (!flag_iga_overrun_act) {
 						iga_lgrd_ramp_dir = 1;
@@ -2382,10 +2386,14 @@ void iga_overrun_and_phase_ctrl(void) /* 430069: 0x5DD0E; name inferred */
 		if (vehicle_speed_u8 == 0 && !vanos_in_timer_done && !vanos_ex_timer_done && !flag_at_in_gear && !b_FD54_3 && n_32 < c_n_max_ch_3 &&
 		    maf_high_byte < c_maf_max_ch_3 && b_FD52_12) {
 			if (teg_dew_b2_dry && teg_dew_b1_dry) {
+#if MS43X == 2
+				t = c_tco_min_ch_3;
+#else
 				if (flag_eol_mode_active)
 					t = c_tco_min_ch_3;
 				else
 					t = c_tco_min_ch_3_cat_var;
+#endif
 				if (t < y_40433) {
 					if (!flag_iga_overrun_act) {
 						iga_lgrd_ramp_dir = 1;

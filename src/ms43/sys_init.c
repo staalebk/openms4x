@@ -742,11 +742,15 @@ extern void can_clear_phase_check(void), sys_chain_comm_init(void), port_init(vo
 extern bit hw_ram_mirror_pair_a(void), hw_ram_mirror_pair_b(void), ram_mirror_u16_mismatch(uint16 *a, uint16 *b);
 void sys_prog_startup_main(void) /* 430069: 0x6366A; name inferred */
 {
+#if MS43X != 2
 	can_clear_phase_check();
+#endif
 	if (!(i_F8DC & 0x4000)) {
 		if (!b_FD06_6)
 			_bfld(BUSCON4_FF1A, 0xFFFF, 0x0648);
+#if MS43X != 2
 		sys_chain_comm_init();
+#endif
 	}
 	port_init();
 	hw_relay_pin_config();
@@ -785,13 +789,19 @@ void sys_prog_startup_main(void) /* 430069: 0x6366A; name inferred */
 	hw_cc_ch5_ch7_disable_a();
 	sfr_cc30_p76_arm(4);
 	sfr_cc22_p86_init();
+#ifdef MS43X
+	ms43x_pwm_init();
+#else
 	hw_p7_io_and_cc_init();
+#endif
 	sfr_cc28_p74_reset();
+#if MS43X != 2
 	if (!(i_F8DC & 0x4000)) {
 		diag_session_dispatch(0);
 		b_FDF0_12 = 1;
 		b_FDF0_11 = 1;
 	}
+#endif
 	vb_adc_raw = (x_E528 & 0x03FF) >> 2;
 	igk_adc_raw = (x_E520 & 0x03FF) >> 2;
 	if (!(uint8)(ecu_diag_mode_flags & 1)) {

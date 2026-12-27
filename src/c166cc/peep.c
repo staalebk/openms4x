@@ -772,7 +772,15 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
     int wide_return = cc_match_option(org, "wide-return");
     int wide_exit = cc_match_option(org, "wide-exit");
     int wide_chain = cc_match_option(org, "wide-chain");
-    int wide_guard = cc_match_option(org, "wide-guard");
+    const char *reach = cc_match_value(cc_strf("f_%05X", org), "bit-limit");
+    int bit_limit = 0;
+    if (reach) {
+        char *end;
+        long value = strtol(reach, &end, 10);
+        if (end == reach || *end || value <= 0 || value > 254 || (value & 1))
+            cc_raise("invalid bit branch limit for %05X", org);
+        bit_limit = (int)value;
+    }
     int i, nb = 0, uclim = F.UCLIM;
     typedef struct { int i, li; char kind[8], op[64], lab[64]; } Br;
     Br brs[4096];
@@ -881,9 +889,10 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
         /* BWJMPRLIM: a backward JMPR keeps its short form up to E = 250 (signed range -256..+254) */
         if (F.BWJMPRLIM && !strcmp(brs[i].kind, "jmpr") && tpc < a)
             lim = 250;
-        /* Keep the wider encoding where stock branches span code omitted
-         * by the variant. Only forward jumps to the restore sequence qualify. */
-        if (wide_guard && tpc > a && ss == 4 && e > 180) lim = -1;
+        /* Release padding can make a forward bit branch span more code
+         * than is visible during relaxation. Only tighten the default. */
+        if (bit_limit && tpc > a && ss == 4 && bit_limit < lim) lim = bit_limit;
+        /* Keep the wider encoding for jumps to the restore sequence. */
         if ((wide_exit || (wide_return && e > 160) || (wide_chain && i+1 < nb &&
              !strcmp(brs[i+1].lab, brs[i].lab))) && tpc > a) {
             const char *to = first_insn_after_label(&OUT, brs[i].lab);

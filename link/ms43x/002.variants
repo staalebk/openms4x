@@ -1,4 +1,6 @@
 1DCC8    1DCC8   util.c
+201AC    201AC   purge.c
+20756    20756   purge.c
 30000    30000   sys_init.c
 3D6EC    3D6EC   eeprom.c
 3E2BA    3E352   secondary_air.c
@@ -7,6 +9,8 @@
 45474    45C80   fuel.c
 5D776    5D776   vanos.c
 5D8D4    5D8D4   vanos.c
+5DD0E    5DD0E   ignition.c
+6366A    6366A   sys_init.c
 
 # X001 identities of MS43X entry points that moved in X002
 4467E    44686   -  # build_log_packet

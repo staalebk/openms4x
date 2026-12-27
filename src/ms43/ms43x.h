@@ -13,6 +13,7 @@ extern void ms43x_warmup_tables(void);   /* 430069: 0x4B31A */
 extern void ms43x_wallfilm_init(void);   /* 430069: 0x4B394 */
 extern uint8 mil_warning(void);          /* 430069: 0x4B476 */
 extern uint8 ms43x_can_status(void);     /* 430069: 0x4B4B8 */
+extern void ms43x_pwm_init(void);        /* 430069: 0x53BF8 */
 
 #if MS43X == 2
 extern void update_warmup(void);         /* 430069: 0x3E162 */
