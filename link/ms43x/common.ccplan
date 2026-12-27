@@ -11,3 +11,8 @@ f_441EC short-store rl3=rl4 rl2=rl4
 f_4431E caller-frame r9=r4 r8=r6 r7=r4 r2=r6 r3=r7 live-result fold-sign
 f_4B476 cache-mask
 f_3F2C0 shared-return
+f_3DEB6 wide-exit
+f_3EC70 local-returns
+f_3EDCC local-returns
+f_40C1A wide-guard
+f_40E7A wide-guard

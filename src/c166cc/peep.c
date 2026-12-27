@@ -248,13 +248,38 @@ static void scoped_markers(Lines *L) {
     }
 }
 
+/* Both paths of a diamond store the same result to the same locations.
+ * Route the first path through the second set of stores, preserving their
+ * order and the input register. Never move a label or share a prefix. */
+static void share_stores(Lines *l) {
+    for (int i = 2; i + 5 < l->n; i++) {
+        char br[128], kind[8], op[64], join[64], first[128], second[128];
+        strip_copy(l->s[i], br, sizeof br);
+        if (!parse_br(br, kind, op, join) || strcmp(kind,"jmpr") || strcmp(op,"cc_UC"))
+            continue;
+        if (!ends_colon(l->s[i+1]) || strcmp(l->s[i+5], cc_strf("%s:", join)) ||
+            strcmp(l->s[i-2], l->s[i+3]) || strcmp(l->s[i-1], l->s[i+4])) continue;
+        strip_copy(l->s[i-2], first, sizeof first);
+        strip_copy(l->s[i-1], second, sizeof second);
+        if (strncmp(first, "movb [0x", 8) || strncmp(second, "movb [0x", 8)) continue;
+        free(l->s[i]);
+        l->s[i] = sdupf("    jmpr cc_UC, _Stores%d", i);
+        lines_ins(l, i+3, sdupf("_Stores%d:", i));
+        lines_del(l, i-2);
+        lines_del(l, i-2);
+    }
+}
+
 char **cc_peephole(char **lines, int *n, int org) {
+    int local_returns = cc_match_option(org, "local-returns");
     int keep_return = cc_match_option(org, "shared-return");
 
     Lines L;
     int guard = 0;
     lines_copy(&L, lines, *n);
     scoped_markers(&L);
+    extern int cc_ms43x_version;
+    if (cc_ms43x_version) share_stores(&L);
     for (;;) {
         int changed = 0, i;
         if (++guard > 5000) {
@@ -360,7 +385,7 @@ char **cc_peephole(char **lines, int *n, int org) {
                 if (nxts) strip_copy(nxts, nb, sizeof nb);
                 lastb[0] = 0;
                 if (L.n) strip_copy(L.s[L.n - 1], lastb, sizeof lastb);
-                if (bitjump && (!strcmp(nb, "rets") || !strcmp(nb, "ret")) &&
+                if (!local_returns && bitjump && (!strcmp(nb, "rets") || !strcmp(nb, "ret")) &&
                     !( !strcmp(kind, "jmpr") && !strcmp(op, "cc_UC")) && !strcmp(lastb, nb)) {
                     int k = L.n - 1, j = k - 1, nf = 0, seen = 0;
                     char fls[16][64], fl0[64];
@@ -396,6 +421,12 @@ char **cc_peephole(char **lines, int *n, int org) {
                     if (parse_br(nb, k2, op2, lab2) && !strcmp(k2, "jmpr") && !strcmp(op2, "cc_UC")) {
                         int suppress = F.KNOTHR && !strcmp(kind, "jmpr") && !strcmp(op, "cc_UC") &&
                                        (lab[0] == '_' && (lab[1] == 'K' || lab[1] == 'E'));
+                        /* The original compiler sometimes branches to a local
+                         * return before folding the jump to the epilogue. */
+                        if (local_returns) {
+                            const char *to = first_insn_after_label(&L, lab2);
+                            if (to && !strcmp(to + strspn(to, " \t"), "rets")) suppress = 1;
+                        }
                         /* LSWITCH: a case test of a 32-bit switch keeps its target (the default jump) */
                         if (F.LSWITCH && lab[0] == '_' && lab[1] == 'N') suppress = 1;
                         if (!suppress && strcmp(lab2, lab) != 0) {
@@ -731,6 +762,9 @@ static int lab_before(char **lines, int i, const char *lab) {
 
 char **cc_relax(char **lines, int n, int org, int *nout) {
     Lines LONG, OUT;
+    extern int cc_ms43x_version;
+    int wide_exit = cc_match_option(org, "wide-exit");
+    int wide_guard = cc_match_option(org, "wide-guard");
     int i, nb = 0, uclim = F.UCLIM;
     typedef struct { int i, li; char kind[8], op[64], lab[64]; } Br;
     Br brs[4096];
@@ -798,7 +832,8 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
             dppw[nd++] = Y.addrs[i];
         }
     }
-    if (F.NOPLONG) {
+    /* MS43X uses NOP as padding inside otherwise short branches. */
+    if (F.NOPLONG && !cc_ms43x_version) {
         /* NOPLONG: a branch whose span contains the nop of a _nop() intrinsic is long */
         for (i = 0; i < LONG.n; i++) {
             char nb[128];
@@ -838,6 +873,13 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
         /* BWJMPRLIM: a backward JMPR keeps its short form up to E = 250 (signed range -256..+254) */
         if (F.BWJMPRLIM && !strcmp(brs[i].kind, "jmpr") && tpc < a)
             lim = 250;
+        /* Keep the wider encoding where stock branches span code omitted
+         * by the variant. Only forward jumps to the restore sequence qualify. */
+        if (wide_guard && tpc > a && ss == 4 && e > 180) lim = -1;
+        if (wide_exit && tpc > a) {
+            const char *to = first_insn_after_label(&OUT, brs[i].lab);
+            if (to && strstr(to, ", [r0+]")) lim = -1;
+        }
         for (w = 0; w < nd; w++)
             if (dppw[w] >= (a < tpc ? a : tpc) && dppw[w] < (a > tpc ? a : tpc)) e = lim + 1;
         if (e > lim) {

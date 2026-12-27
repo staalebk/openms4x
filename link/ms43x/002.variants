@@ -1,2 +1,4 @@
+30000    30000   sys_init.c
 3D6EC    3D6EC   eeprom.c
+3F044    3F044   scheduler.c
 45474    45C80   -

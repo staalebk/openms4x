@@ -3,10 +3,7 @@
 
 #define axis_x_byte(a, b, c) invoke(0x50060, a, b, c)
 #define blend() call(0x51850)
-#define c_lc_n_max MEM8(0x132F)
 #define cam_blend MEM8(0x8486)
-#define cfg_cat_2bank_4o2 BIT(0xFD1A, 9)
-#define cfg_trans_auto BIT(0xFD9C, 0)
 #define ds2_adapt_init_and_reset() call(0x407AA)
 #define ds2_reply_nak() call(0x1FFB6)
 #define flag_FD34_0 BIT(0xFD34, 0)
@@ -16,21 +13,13 @@
 #define flag_FDFA_1 BIT(0xFDFA, 1)
 #define flex_fuel() call(0x441EC)
 #define fn_1f41a() call(0x1F41A)
-#define fn_2a1ea() call(0x2A1EA)
-#define fn_4b4b8() call(0x4B4B8)
 #define fn_5114a() call(0x5114A)
-#define fn_5f8a0() call(0x5F8A0)
 #define fsd_stop_max() call(0x5ADA2)
 #define ignition_blend MEM8(0x8484)
 #define immo_cutout_flags_update() call(0x2FCE4)
-#define launch_active BIT(0xFDF8, 0)
 #define lv_er_delay_st BIT(0xFD2A, 13)
 #define map_sched_rr() call(0x433D8)
-#define n_max MEM8(0x83ED)
-#define n_max_max MEM8(0x83EE)
-#define no_lift_shift_active BIT(0xFDF8, 1)
 #define opst_puc BIT(0xFD2C, 12)
-#define ram_400BE MEM8(0x80BE)
 #define ram_40120 MEM8(0x8120)
 #define ram_403C0 MEM8(0x83C0)
 #define ram_403C1 MEM8(0x83C1)
@@ -38,7 +27,6 @@
 #define ram_F910 MEM16(0xF910)
 #define ram_FC10 MEM8(0xFC10)
 #define reset_ignition_flags() call(0x2D442)
-#define rolling_antilag_active BIT(0xFDF8, 2)
 #define rpm_crank_vars_reset() call(0x1279C)
 #define sa_diag() call(0x3DEB6)
 #define sa_pump_relay_cmd BIT(0xFDCE, 12)
@@ -46,7 +34,6 @@
 #define select_load_reference() call(0x16B94)
 #define tia MEM8(0x8432)
 #define torque_control() call(0x3FCCC)
-#define update_mil() call(0x4B476)
 
 BLOCK(0x1029A, dispatch_1029a)
 {
@@ -269,54 +256,9 @@ BLOCK(0x36106, dispatch_36106)
     idle_slots(1);
 }
 
-BLOCK(0x3DEBE, dispatch_3debe)
-{
-    return resume_long(0x3E156);
-}
-
-BLOCK(0x3DED2, dispatch_3ded2)
-{
-    return resume_long(0x3E09E);
-}
-
-BLOCK(0x3DF5A, dispatch_3df5a)
-{
-    if (flags.equal) return resume_long(0x3E090);
-}
-
-BLOCK(0x40C24, dispatch_40c24)
-{
-    return resume_long(0x40D08);
-}
-
-BLOCK(0x40DB2, dispatch_40db2)
-{
-    if (!cfg_cat_2bank_4o2) return resume(0x40E60);
-}
-
-BLOCK(0x40E84, dispatch_40e84)
-{
-    return resume_long(0x40F4A);
-}
-
 BLOCK(0x4367A, dispatch_4367a)
 {
     flex_fuel();
-}
-
-BLOCK(0x49712, dispatch_49712)
-{
-    fn_2a1ea();
-}
-
-BLOCK(0x55830, dispatch_55830)
-{
-    update_mil();
-}
-
-BLOCK(0x55924, dispatch_55924)
-{
-    fn_4b4b8();
 }
 
 BLOCK(0x58754, dispatch_58754)
@@ -334,54 +276,7 @@ BLOCK(0x58908, dispatch_58908)
     if (flags.at_most) return resume(0x58938);
 }
 
-BLOCK(0x58C14, dispatch_58c14)
-{
-    if (!cfg_trans_auto) return resume(0x58C64);
-}
-
-BLOCK(0x58C2C, dispatch_58c2c)
-{
-    return resume(0x58CB4);
-}
-
-BLOCK(0x58C2E, dispatch_58c2e)
-{
-    if (rolling_antilag_active) return resume(0x58CA8);
-}
-
-BLOCK(0x58C62, dispatch_58c62)
-{
-    return resume(0x58CB4);
-}
-
-BLOCK(0x58C64, dispatch_58c64)
-{
-    if (launch_active) return resume(0x58CA2);
-    if (no_lift_shift_active) return resume(0x58CA8);
-    if (rolling_antilag_active) return resume(0x58CA8);
-}
-
-BLOCK(0x58CA0, dispatch_58ca0)
-{
-    return resume(0x58CB4);
-}
-
-BLOCK(0x58CA2, dispatch_58ca2)
-{
-    rl4 = c_lc_n_max;
-    goto loc_58cac;
-    rl4 = ram_400BE;
-loc_58cac:
-    n_max_max = rl4;
-    n_max = rl4;
-}
-
 BLOCK(0x600D8, dispatch_600d8)
 {
     fn_1f41a();
-}
-
-BLOCK(0x638CE, dispatch_638ce)
-{
-    fn_5f8a0();
 }

@@ -5,21 +5,6 @@
 #define cc23_pulse_ticks MEM16(0xE638)
 #define timer_value MEM16(0xF052)
 
-BLOCK(0x5F3CE, outputs_5f3ce)
-{
-    idle_slots(1);
-}
-
-BLOCK(0x5F3E4, outputs_5f3e4)
-{
-    idle_slots(1);
-}
-
-BLOCK(0x5F51A, outputs_5f51a)
-{
-    update_low(&P7, 0x80, 0x80);
-}
-
 BLOCK(0x5F7F6, compare_23_isr)
 {
     save_context(0xF96E);
@@ -43,15 +28,4 @@ remaining_period:
 done:
     restore_context();
     interrupt_return();
-}
-
-BLOCK(0x5F91C, outputs_5f91c)
-{
-    update_low(&CCM7, 0xF0, 0x00);
-}
-
-BLOCK(0x5F922, outputs_5f922)
-{
-    cc6ic.b6 = 0;
-    port7.b5 = 0;
 }

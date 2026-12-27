@@ -1866,7 +1866,11 @@ void ee_load_sa_diag(void) /* 430069: 0x3EE68; name inferred */
         v_400F5 = 0;
         break;
     case 3:
+#ifdef MS43X
+        _nop();
+#else
         cfg_sa_diag_dis = 1;
+#endif
         sa_diag_ee_ready = 1;
         v_400F5 = 0;
         break;

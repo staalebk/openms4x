@@ -1221,6 +1221,7 @@ void task_queue_hi_push_sync(void) /* 430069: 0x3F044; name inferred */
 			task_q_hi_rd = (task_q_hi_rd + 1) & 0x1F;
 		}
 	}
+#if MS43X != 2
 	if (b_FD6E_1) {
 		task_q_hi_buf[task_q_hi_wr] = 0x12;
 		task_q_hi_wr = (task_q_hi_wr + 1) & 0x1F;
@@ -1237,6 +1238,7 @@ void task_queue_hi_push_sync(void) /* 430069: 0x3F044; name inferred */
 			task_q_hi_rd = (task_q_hi_rd + 1) & 0x1F;
 		}
 	}
+#endif
 }
 
 /* sched_task_slow_diag: task. Runs fmon_crank_req_latch (430069 only) and sched_init_step_gate, sets b_FD7C_3/b_FD7C_14 above c_n_max_n_isa; while lv_vs_max_fcut is set and

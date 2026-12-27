@@ -149,6 +149,11 @@ extern bit b37_FD1C_14, b37_FD1E_0;
 extern uint16 x37_EFCE;   /* 430037 bits at 0xFD1C.14 / 0xFD1E.0 (the 069 names b_FD1C_14, b_FD1E_0 map elsewhere) */
 #endif
 /* Poll and unpack incoming CAN receive frames. */
+#ifdef MS43X
+extern uint8 f_4B476(void), f_4B4B8(void);
+#define mil_warning f_4B476
+#define ms43x_can_status f_4B4B8
+#endif
 void can_rx_service_poll(void) /* 430069: 0x543F4 */
 {
     uint8 t;
@@ -1162,7 +1167,11 @@ end_msg4:
             b_FDAE_3 = lv_cru_main_swi;
         scratch_bit4 = or2(b_FD26_11, b_FD26_10);
         b_FDAE_6 = or2(b_FD28_0, lv_fuc_can);
+#ifdef MS43X
+        x_EFC7 = mil_warning();
+#else
         x_EFC7 = i_FDAE;
+#endif
         tab_axis_x_u8(ldp_pq_main_col__fco_map_cor, pq_main_col);
         xl_E378 = tick_delta_u16() * (uint16)div_u32_u16_sat((uint32)tab_curve_u16(ip_fco_map_cor__pq_main_col) * (uint16)((sint8)(uint8)v_40175 + 0x0400), 0x0400) + v_4070C;
         fco += lsh_diag_res_tmp;
@@ -1196,7 +1205,11 @@ done_FD1E_3:
             b_FDAE_3 = lv_teng_state;
         else
             b_FDAE_3 = b_FD1E_4;
+#ifdef MS43X
+        x_EFCA = ms43x_can_status();
+#else
         x_EFCA = i_FDAE;
+#endif
 #if SW_GEN >= 430055
         if (b_FDB2_5)
             x_EFCB = 0xFF;

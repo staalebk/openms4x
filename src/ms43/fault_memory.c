@@ -464,9 +464,12 @@ void fmem_readiness_masks_init(void) /* 430069: 0x40C1A */
                 FLT_SETI(v_410F6, i);
             }
         }
+#ifndef MS43X
         if (cfg_sa_diag_dis) {
             CLR_BOTH(FLT_094) CLR_BOTH(FLT_095) CLR_BOTH(FLT_096)
-        } else {
+        } else
+#endif
+        {
             CLR_BOTH(FLT_138) CLR_BOTH(FLT_139) CLR_BOTH(FLT_140) CLR_BOTH(FLT_141) CLR_BOTH(FLT_142) CLR_BOTH(FLT_143)
             if (!sa_diag_ee_ready && !b_FD1C_8) {
                 CLR_BOTH(FLT_094) CLR_BOTH(FLT_095) CLR_BOTH(FLT_096)
@@ -493,9 +496,12 @@ void fmem_clear(void) /* 430069: 0x40DAC; name inferred */
             if (c_6D080[i].flags & FAULT_REC_ACTIVE)
                 FLT_SETI(fault_bits_2, i);
         }
+#ifndef MS43X
         if (cfg_sa_diag_dis)
             FLT_CLR_094_096(fault_bits_2);
-        else {
+        else
+#endif
+        {
             FLT_CLR_138_143(fault_bits_2);
             if (!sa_diag_ee_ready && !b_FD1C_8)
                 FLT_CLR_094_096(fault_bits_2);
@@ -527,9 +533,12 @@ void fmem_snapshot_mask_init(void) /* 430069: 0x40E7A */
             if (c_6D080[i].flags & FAULT_REC_ACTIVE)
                 FLT_SETI(v_41122, i);
         }
+#ifndef MS43X
         if (cfg_sa_diag_dis)
             FLT_CLR_094_096(v_41122);
-        else {
+        else
+#endif
+        {
             FLT_CLR_138_143(v_41122);
             if (!sa_diag_ee_ready && !b_FD1C_8)
                 FLT_CLR_094_096(v_41122);

@@ -430,7 +430,9 @@ void sa_diag(void) /* 430069: 0x3DEB6 */
     uint16 a;
     uint16 b;
     if (sa_diag_ee_ready) {
+#ifndef MS43X
         if (!cfg_sa_diag_dis) {
+#endif
             sa_valve_cmd = 0;
             if (!ds2_act_sa_valve_ovr)
                 sa_valve_out = 0;
@@ -515,6 +517,7 @@ void sa_diag(void) /* 430069: 0x3DEB6 */
                 else
                     x_E35E = v_u8_arr_40DD8;
             }
+#ifndef MS43X
         } else {
             sa_valve_cmd = 0;
             if (!ds2_act_sa_valve_ovr)
@@ -558,6 +561,7 @@ void sa_diag(void) /* 430069: 0x3DEB6 */
                 }
             }
         }
+#endif
     } else {
 #if SW_GEN < 430055   /* 430037: plausibility also run when b_FD1C_8 alone */
         if (b_FD1C_8) {
@@ -621,7 +625,9 @@ void sa_diag_timers(void) /* 430069: 0x3EB94; name inferred */
     if (!ds2_act_sa_valve_ovr)
         sa_valve_out = 0;
     sa_n_curve();
+#ifndef MS43X
     if (!cfg_sa_diag_dis) {
+#endif
         if (!flag_igk_on || sa_diag_state == 1 || (!sa_diag_active && (!flag_sa_diag_done || c_conf_sav_diag == 0))) {
         b_FDAA_7 = 0;
         lv_sa_diag_cdn = 0;
@@ -646,8 +652,10 @@ void sa_diag_timers(void) /* 430069: 0x3EB94; name inferred */
             t_max_diag_sav = 0;
             t_max_diag_sap = 0;
         }
+#ifndef MS43X
     } else
         sa_diag_state_reset();
+#endif
 }
 
 /* Arm secondary-air pump delay timer x_E3AC from engine speed curve. */
@@ -680,7 +688,9 @@ void sa_valve_on_timer(void);
 /* Secondary-air valve and pump control step. */
 void sa_valve_pump_ctrl_step(void) /* 430069: 0x3EC70 */
 {
+#ifndef MS43X
     if (!cfg_sa_diag_dis) {
+#endif
         if (sa_diag_flow_done) {
             if (flag_sa_diag_done && (c_conf_sav_diag || sa_diag_state == 1))
                 sa_n_curve();
@@ -711,6 +721,7 @@ void sa_valve_pump_ctrl_step(void) /* 430069: 0x3EC70 */
                 lv_sav_diag_cnl = 1;
             }
         }
+#ifndef MS43X
     } else {
         if (sa_diag_flow_done) {
             sa_n_curve();
@@ -730,6 +741,7 @@ void sa_valve_pump_ctrl_step(void) /* 430069: 0x3EC70 */
         } else
             sa_n_curve();
     }
+#endif
 }
 
 void sa_valve_on_timer(void) /* 430069: 0x3EF8C; name inferred */
@@ -1207,7 +1219,9 @@ extern void init_sa_xe3e6_latch(void), sa_valve_on_timer(void);
 
 void sa_diag_active_step(void) /* 430069: 0x3ED54; name inferred */
 {
+#ifndef MS43X
 	if (!cfg_sa_diag_dis) {
+#endif
 		if (sa_diag_latch_set) {
 			if (lv_t_diag_sa || sa_diag_active) {
 				sa_valve_on_timer();
@@ -1222,6 +1236,7 @@ void sa_diag_active_step(void) /* 430069: 0x3ED54; name inferred */
 		}
 		init_sa_xe3e6_latch();
 		return;
+#ifndef MS43X
 	}
 	if (sa_diag_latch_set) {
 		sa_diag_latch_set = 0;
@@ -1233,6 +1248,7 @@ void sa_diag_active_step(void) /* 430069: 0x3ED54; name inferred */
 		return;
 	}
 	init_sa_xe3e6_latch();
+#endif
 }
 
 /* ---- Secondary-air dispatch-table callbacks (0x3EDAC..0x3EE68 in 430069) ---- */
@@ -1265,7 +1281,9 @@ void sa_pump_relay_enable(void) /* 430069: 0x3EDB0 */
 /* Secondary-air valve diagnostic callback step. */
 void sa_valve_diag_step(void) /* 430069: 0x3EDCC */
 {
+#ifndef MS43X
     if (!cfg_sa_diag_dis) {
+#endif
         if (sa_diag_flow_abort) {
             sa_diag_flow_abort = 0;
             lv_cat_afr_sap_2 = 1;
@@ -1279,12 +1297,14 @@ void sa_valve_diag_step(void) /* 430069: 0x3EDCC */
         } else {
             sa_n_curve();
         }
+#ifndef MS43X
     } else {
         sa_diag_flow_abort = 0;
         lv_cat_afr_sap_2 = 1;
         lv_cat_afr_sap_1 = 1;
         x_E41C = c_t_sap_wait_max;
     }
+#endif
 }
 
 /* Compute t_ast - t_sa_dur_x secondary-air elapsed time (callback A). */

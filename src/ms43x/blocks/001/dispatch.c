@@ -180,9 +180,3 @@ BLOCK(0x63746, dispatch_63746)
 {
     fn_53bf8();
 }
-
-BLOCK(0x638F4, dispatch_638f4)
-{
-    r9 = restore();
-    return;
-}

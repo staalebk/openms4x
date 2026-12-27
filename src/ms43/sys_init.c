@@ -241,7 +241,9 @@ void sys_startup_module_init(void) /* 430069: 0x30000; name inferred */
 	i_F904 = 1;
 	i_F910 = 4;
 	x_E3AE = 1;
+#if MS43X != 2
 	can_i_f8dc_status_check();
+#endif
 	if (b_FD1A_12)
 		sys_powerup_state_init();
 }

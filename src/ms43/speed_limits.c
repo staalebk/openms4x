@@ -784,6 +784,13 @@ extern const uint16 c_vs_min_gear_1; /* 430069: 0x70A28 */
 extern uint16 abs_s16_to_u16(uint16 a);
 
 /* Compute current gear from engine-to-vehicle speed ratio and max gear limits. */
+#ifdef MS43X
+extern const uint8 c_7132F;
+extern uint8 v_400BE;
+#define c_lc_n_max c_7132F
+#define shift_antilag_n_max v_400BE
+#endif
+
 void vlim_gear_ratio_calc(void) /* 430069: 0x58BE2 */
 {
     uint16 t;
@@ -798,14 +805,31 @@ void vlim_gear_ratio_calc(void) /* 430069: 0x58BE2 */
         if (can_rx_gear_sel == 7)
             n_max = n_max_max = c_n_max_dri_rvl;
         else {
+#ifdef MS43X
+            if (rolling_antilag_active) goto dynamic_limit;
+#endif
             tab_axis_x_u8_idx(ldpm_gear_3, gear);
             n_max = tab_curve_u8_idx(id_n_max_at__gear);
             n_max_max = tab_curve_u8_idx(id_n_max_max_at__gear);
         }
     } else {
+#ifdef MS43X
+        if (launch_active) goto launch_limit;
+        if (no_lift_shift_active || rolling_antilag_active) goto dynamic_limit;
+#endif
         tab_axis_x_u8_idx(ldpm_gear_3, gear);
         n_max = tab_curve_u8_idx(id_n_max_mt__gear);
         n_max_max = tab_curve_u8_idx(id_n_max_max_mt__gear);
+#ifdef MS43X
+        goto check_limit;
+launch_limit:
+        n_max = n_max_max = c_lc_n_max;
+        goto check_limit;
+dynamic_limit:
+        n_max = n_max_max = shift_antilag_n_max;
+check_limit:
+        ;
+#endif
     }
     if (flt_vs_sensor && flag_vs_valid && n_max > c_n_max_vs_diag)
         n_max = c_n_max_vs_diag;
@@ -891,12 +915,22 @@ void vlim_gear_ratio_calc(void) /* 430069: 0x58BE2 */
                 gear_aj = 4;
                 break;
             case 5:
+#ifndef MS43X
             case 6:
+#endif
                 gear_aj = 5;
                 break;
+#ifdef MS43X
+            /* Both releases route SMG selector 6 to 1 and 7 to default. */
+            case 6:
+#else
             case 7:
+#endif
                 gear_aj = 1;
                 break;
+#ifdef MS43X
+            case 7:
+#endif
             default:
                 gear_aj = 1;
             }

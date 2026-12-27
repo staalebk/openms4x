@@ -14,7 +14,6 @@
 #define ee_load_rec_bfd9c() call(0x55F58)
 #define ee_load_rec_v406b2() call(0x1BDBE)
 #define flag_FD06_6 BIT(0xFD06, 6)
-#define flag_FD1A_12 BIT(0xFD1A, 12)
 #define flag_FD2A_12 BIT(0xFD2A, 12)
 #define flag_FD34_9 BIT(0xFD34, 9)
 #define flag_FD4A_7 BIT(0xFD4A, 7)
@@ -55,7 +54,6 @@
 #define select_threshold() call(0x2A3A8)
 #define sfr_cc28_p74_reset() call(0x5E240)
 #define state_t_sdl_cp MEM8(0x8136)
-#define sys_powerup_state_init() call(0x30030)
 #define t_iga_ch MEM16(0xE3CE)
 #define tco MEM8(0x8433)
 #define update_warmup() call(0x3E162)
@@ -171,14 +169,6 @@ BLOCK(0x2AE12, dispatch_2ae12)
     fn_4b80c();
 }
 
-BLOCK(0x30022, dispatch_30022)
-{
-    if (!flag_FD1A_12) goto loc_3002a;
-    sys_powerup_state_init();
-loc_3002a:
-    return;
-}
-
 BLOCK(0x302E8, dispatch_302e8)
 {
     fn_4b544();
@@ -207,11 +197,6 @@ BLOCK(0x33C1C, dispatch_33c1c)
 BLOCK(0x3487C, dispatch_3487c)
 {
     update_warmup();
-}
-
-BLOCK(0x3F218, dispatch_3f218)
-{
-    return;
 }
 
 BLOCK(0x433DE, dispatch_433de)
@@ -417,10 +402,4 @@ BLOCK(0x6373E, dispatch_6373e)
 {
     fn_53bf8();
     sfr_cc28_p74_reset();
-}
-
-BLOCK(0x638EE, dispatch_638ee)
-{
-    r9 = restore();
-    return;
 }

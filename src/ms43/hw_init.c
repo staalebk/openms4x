@@ -1635,7 +1635,11 @@ void hw_cc_ch5_ch7_disable_a(void) /* 430069: 0x5F3BC */
     _bfld(CCM7_FF28, CCM_CH3, 0);
     b_F194_6 = 0;
     b_FD82_15 = 0;
+#ifdef MS43X
+    _nop();
+#else
     b_FFD0_5 = 1;
+#endif
 }
 
 void hw_cc_ch5_ch7_disable_b(void) /* 430069: 0x5F3D2 */
@@ -1645,7 +1649,11 @@ void hw_cc_ch5_ch7_disable_b(void) /* 430069: 0x5F3D2 */
     _bfld(CCM7_FF28, CCM_CH3, 0);
     b_F194_6 = 0;
     b_FD82_15 = 0;
+#ifdef MS43X
+    _nop();
+#else
     b_FFD0_5 = 1;
+#endif
 }
 
 extern volatile uint16 im_p3; /* 430069: 0xFDD6 */
@@ -1702,7 +1710,11 @@ void port_init(void) /* 430069: 0x5F4F2; name inferred */
     _bfld(DP4_FFCA, 0x0040, 0x0040);
     _bfld(P6_FFCC, 0x00EF, 0x002F);
     _bfld(DP6_FFCE, 0x00EF, 0x00EF);
+#ifdef MS43X
+    _bfld(P7_FFD0, 0x0080, 0x0080);
+#else
     _bfld(P7_FFD0, 0x00A0, 0x00A0);
+#endif
     _bfld(DP7_FFD2, 0x00A0, 0x00A0);
     _bfld(P8_FFD4, 0x0033, 0x0033);
     _bfld(DP8_FFD6, 0x0033, 0x0033);
@@ -1821,6 +1833,9 @@ void hw_p7_io_and_cc_init(void) /* 430069: 0x5F7F6 */
     _bfld(CCM5_FF24, CCM_CH3, 0xD000);
 }
 
+#ifdef MS43X
+extern bit e_F184_6;
+#endif
 void pwm_init(void) /* 430069: 0x5F8AA; name inferred */
 {
     e_F17E = 0;
@@ -1862,6 +1877,11 @@ void pwm_init(void) /* 430069: 0x5F8AA; name inferred */
     _bfld(CCM5_FF24, CCM_CH3, 0);
     e_F16E_6 = 0;
     P8_FFD4_7 = 1;
+#ifdef MS43X
+    _bfld(CCM7_FF28, CCM_CH1, 0);
+    e_F184_6 = 0;
+    b_FFD0_5 = 0;
+#endif
 }
 
 void hw_cc_ccm5_ch2_stop(void) /* 430069: 0x5F946 */ { e_F16C = 0; _bfld(CCM5_FF24, CCM_CH2, 0); }
@@ -1994,7 +2014,9 @@ void periph_reinit(void) /* 430069: 0x6387A; name inferred */
     hw_capcom_pwm_init();
     timer_irq_init();
     pwm_init();
+#if MS43X != 2
     diag_session_dispatch(1);
+#endif
     hw_cc_ccm5_ch2_stop();
     hw_cc_ch5_ch7_disable_b();
     hw_relay_pin_clear();
@@ -2002,7 +2024,9 @@ void periph_reinit(void) /* 430069: 0x6387A; name inferred */
     ssc_init();
     adc_stop();
     t4_stop();
+#ifndef MS43X
     immo_cc_rx_disable();
+#endif
 }
 
 void hw_relay_pin_config(void) /* 430069: 0x638FC */

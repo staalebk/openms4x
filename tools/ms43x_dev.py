@@ -1,5 +1,5 @@
 """Development layout for the two MS43X releases, without matching plans."""
-from ms43x_variants import add_stock_units
+from ms43x_variants import stock_units, layout
 import struct
 
 from ms43cal import crc16_arc_seeded, u16, u32
@@ -12,7 +12,9 @@ POOL, END = 0x2E000, 0x2F000
 def development_units(version, slots):
     """Keep every public entry and compile larger far functions at their new PC."""
     sizes = {u['off']: len(u['code']) for u in complete_units(version, False)}
-    if sizes.keys() != slots.keys():
+    functions, bindings = layout(version)
+    fixed = {bindings[name] for name in functions}
+    if sizes.keys() & fixed or sizes.keys() | fixed != slots.keys():
         raise ValueError('unexpected development function inventory')
     cursor = POOL
     moves, options = {}, []
@@ -36,7 +38,16 @@ def development_units(version, slots):
             bodies[moves[start]] = code
             code = unit['entry']
         units[start] = code.ljust(slots[start], b'\xff')
-    add_stock_units(version, units, match=False)
+    # A switch can have 16-bit targets in the original code segment.
+    # Keep these functions in place and check each public boundary.
+    for start, code in stock_units(version, match=False):
+        if not code or start in units:
+            raise ValueError(f'duplicate or empty C unit at {start:05X}')
+        if start in fixed:
+            if len(code) > slots[start]:
+                raise ValueError(f'variant exceeds its slot at {start:05X}')
+            code = code.ljust(slots[start], b'\xff')
+        units[start] = code
     ms43x_blocks.compile_blocks(version, units, match=False)
     return units, bodies, moves
 
