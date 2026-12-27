@@ -12,8 +12,8 @@ maps, data tables, identification strings or stock C166 assembly. To build, you
 provide your own legally obtained 512 KB stock dump. `make extract` then
 extracts the tables, ident strings and assembly from it locally.
 
-For the separate **MS43X001** release reconstruction, see the
-[MS43X build guide](docs/ms43x.md). It uses local release sections and
+For the separate **MS43X001** and **MS43X002** release reconstructions, see the
+[MS43X build guide](docs/ms43x.md). They use local release sections and
 the 430069 C layout.
 
 ## Status

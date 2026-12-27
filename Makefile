@@ -70,7 +70,7 @@ carve-check: c166cc extract
 
 # MS43X is based on the 430069 C layout regardless of the stock SW_VERSION.
 MS43X_REPO ?= ../MS43X-Custom-Firmware
-MS43X_VERSIONS := 001
+MS43X_VERSIONS := 001 002
 MS43X_TARGETS := $(addprefix ms43x,$(MS43X_VERSIONS))
 .PHONY: ms43x-base $(MS43X_TARGETS) $(addsuffix -rebuild,$(MS43X_TARGETS))
 

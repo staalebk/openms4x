@@ -1,4 +1,6 @@
 """MS43X layout, C compiler, release comparison and negative tests."""
+import csv
+import json
 import os
 from pathlib import Path
 import unittest
@@ -38,11 +40,32 @@ class Layout(unittest.TestCase):
                 x.build(v, None, rebuild=True)
                 source = repo / tag / 'firmware'
                 names = {p.name for p in source.glob('*.bin')}
-                self.assertEqual(names, set(x.json.loads((x.LAYOUT / f'{v}.json').read_text())))
+                self.assertEqual(names, set(json.loads((x.LAYOUT / f'{v}.json').read_text())))
                 for name in names:
                     actual = (x.ROOT / 'images' / tag / name).read_bytes()
                     self.assertEqual(actual, (source / name).read_bytes(), name)
                 self.check_sources(v, actual)
+                self.check_inventory(tag, actual)
+
+    def check_inventory(self, tag, image):
+        data = (x.CACHE / tag / 'unported.bin').read_bytes()
+        offset = 0
+        with (x.ROOT / 'images' / tag / 'local.tsv').open() as stream:
+            for row in csv.DictReader(stream, delimiter='\t'):
+                self.assertEqual(offset, int(row['local_offset'], 16))
+                start, size = int(row['offset'], 16), int(row['bytes'])
+                self.assertEqual(image[start:start + size], data[offset:offset + size])
+                offset += size
+        self.assertEqual(offset, len(data))
+
+    def test_distinct_versions(self):
+        first, second = (x.compile_units(v) for v in x.VERSIONS)
+        for addr in (0x3FCCC, 0x3FCF2, 0x3FD44, 0x3FDA4):
+            self.assertEqual(first[addr], second[addr])
+        for addr in (0x4430C, 0x4431E, 0x4B434, 0x4B476):
+            self.assertNotEqual(first[addr], second[addr])
+        self.assertEqual(first[0x444CC], second[0x444D6])
+        self.assertNotEqual(first[0x44664], second[0x4466C])
 
     def check_sources(self, version, image):
         base = (x.CACHE / 'base.bin').read_bytes()

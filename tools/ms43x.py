@@ -15,7 +15,7 @@ from ms43x_map import plan
 PROGRAM = 0x70000
 IMAGE = 0x80000
 LAYOUT = ROOT / 'link/ms43x'
-VERSIONS = ('001',)
+VERSIONS = ('001', '002')
 
 
 def ranges(text):
@@ -105,6 +105,30 @@ def coverage(spans, path):
     return ('\n'.join(lines) + '\n').encode()
 
 
+def local_inventory(spans, path):
+    """Show which local slices overlap each stock object, including old gaps."""
+    with path.open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    lines = ['offset\tbytes\tlocal_offset\tstock_class\tstock_object\tstock_source']
+    pos = 0
+    for a, b, kind in spans:
+        if kind != 'L':
+            continue
+        for row in rows:
+            start = int(row['start'], 16)
+            if start >= b:
+                break
+            left = max(a, start)
+            length = min(b, start + int(row['size'])) - left
+            if length > 0:
+                lines.append(f"{left:05X}\t{length}\t{pos:05X}\t{row['class']}\t"
+                             f"{row['object']}\t{row['source']}")
+                pos += length
+    if pos != sum(b - a for a, b, k in spans if k == 'L'):
+        raise ValueError('incomplete local inventory')
+    return ('\n'.join(lines) + '\n').encode()
+
+
 def build(version, repo, rebuild=False, review_map=False):
     tag = 'MS43X' + version
     base = (CACHE / 'base.bin').read_bytes()
@@ -148,6 +172,7 @@ def build(version, repo, rebuild=False, review_map=False):
         for name, data in results.items():
             write_atomic(str(cache / name), data[PROGRAM:])
     write_atomic(str(output / 'remaining.tsv'), coverage(spans, CACHE / 'coverage.tsv'))
+    write_atomic(str(output / 'local.tsv'), local_inventory(spans, CACHE / 'coverage.tsv'))
     for name, data in results.items():
         write_atomic(str(output / name), data)
     counts = Counter()

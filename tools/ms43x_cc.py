@@ -61,9 +61,12 @@ def controller(lines):
     text = text.replace('cmp r5, #0\njmpr cc_SLT, _G_steady', 'jmpr cc_N, _G_steady')
     text = text.replace('sub r5, [0x1326]\nand r5, #0x8000\njmpr cc_NE',
                         'cmp r5, [0x1326]\njmpr cc_N')
-    text = re.sub(r'\br5\b', 'r4', text)
+    # X002 shifts its four MAP samples through R4..R7 after the D term.
+    head, sep, tail = text.partition('_G_pilot_read:')
+    text = re.sub(r'\br5\b', 'r4', head) + sep + tail
+    text = re.sub(r'\br([23])\b', lambda m: 'r' + str(int(m[1]) + 4), text)
     # Keep the gradient in the scratch register across the axis calls.
-    text = re.sub(r'(mov (\[0x9CFE\]), r4)\n(.*?)mov r13, \2',
+    text = re.sub(r'(mov (\[0x(?:9CFE|9B88)\]), r4)\n(.*?)mov r13, \2',
                   r'\1\nmov r6, r4\n\3mov r13, r6', text, flags=re.S)
     return text.replace('mov r12, #0\n', 'mov r12, #0x0000\n').splitlines()
 
@@ -73,12 +76,12 @@ def leaf(text):
     return re.sub(r'^mov (?:\[-r0\], r[6789]|r[6789], \[r0\+\])\n', '', text, flags=re.M)
 
 
-def fuel(text):
+def fuel(text, version):
     # The injection calculation keeps the ratio in R4 and spills flow
     # to the stack across the second blend. Order the three blend inputs.
     text = leaf(text).replace('mov r9, r4\n', '')
     text = re.sub(r'(mov\w* r12, .+)\n(mov\w* r13, .+)\n(movbs r14, .+)',
-                  r'\2\n\3\n\1', text)
+                  r'\2\n\3\n\1' if version == '001' else r'\1\n\3\n\2', text)
     text = re.sub(r'(mov r12, .+)\nmov r13, r9', r'mov r13, r4\n\1', text)
     return (text.replace('mov r8, r4', 'mov [-r0], r4')
             .replace('mov r12, r8', 'mov r12, [r0+]')
@@ -112,8 +115,11 @@ def compile_units(version):
                             check=True, stdout=subprocess.PIPE, text=True)
         units.extend(ccunits.parse_units(cc.stdout))
     expected = {0x3FCCC: 38, 0x3FCF2: 82, 0x3FD44: 96, 0x3FDA4: 90,
-                0x4430C: 18, 0x4431E: 430, 0x44664: 26,
-                0x4B434: 66, 0x444CC: 160, 0x4B476: 66}
+                0x4430C: 18, 0x4B434: 66, 0x4B476: 66}
+    expected.update({
+        '001': {0x4431E: 430, 0x44664: 26, 0x444CC: 160},
+        '002': {0x4431E: 440, 0x4466C: 26, 0x444D6: 160},
+    }[version])
     result = {}
     for unit in units:
         addr = unit['off']
@@ -126,9 +132,12 @@ def compile_units(version):
             lines = controller(lines)
         elif addr == 0x44664:
             lines = sign_test('\n'.join(lines)).splitlines()
-        elif addr in (0x4B434, 0x444CC, 0x4B476):
-            lower = {0x4B434: fuel, 0x444CC: overboost, 0x4B476: mil}[addr]
-            lines = lower('\n'.join(lines)).splitlines()
+        elif addr == 0x4B434:
+            lines = fuel('\n'.join(lines), version).splitlines()
+        elif addr in (0x444CC, 0x444D6):
+            lines = overboost('\n'.join(lines)).splitlines()
+        elif addr == 0x4B476:
+            lines = mil('\n'.join(lines)).splitlines()
         result[addr] = b''.join(c166.assemble(lines, addr).values())
     sizes = {addr: len(code) for addr, code in result.items()}
     if sizes != expected:
