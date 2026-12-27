@@ -1,4 +1,5 @@
 """Identify reusable MS430069 C text. Used for porting, never to repair a build."""
+from bisect import bisect_right
 import csv
 from itertools import groupby
 import re
@@ -24,21 +25,41 @@ def matching_spans(base, release, start, end):
         yield first, end
 
 
-
 def reuse(path, coverage, base):
     """Resolve fixed slices of verified C text, never tables or asm placeholders."""
     if not path.exists():
         return {}, {}
-    text = bytearray(len(base))
     owners = {}
+    limits = {}
     with coverage.open() as stream:
         for row in csv.DictReader(stream, delimiter='\t'):
             if row['class'] == 'C:list' and row['verified'] == 'yes' and row['lang'] == 'C':
                 start = int(row['start'], 16)
                 end = start + int(row['size'])
-                text[start:end] = b'\1' * (end - start)
-                for off in range(start, end, 2):
-                    owners[off] = row['object']
+                owners[start] = row['object']
+                limits[start] = end
+    # Only decode stock objects touched by a reuse entry. A two-byte
+    # alignment check alone would allow half of a four-byte instruction.
+    starts = sorted(owners)
+    decoded = {}
+
+    def checked_end(pos, expected_owner=None):
+        index = bisect_right(starts, pos) - 1
+        if index < 0:
+            return None
+        start = starts[index]
+        if pos >= limits[start] or (expected_owner and owners[start] != expected_owner):
+            return None
+        if start not in decoded:
+            pc = start
+            decoded[start] = {}
+            while pc < limits[start]:
+                insn = c166.decode(base, pc)
+                if insn.ok and pc + insn.size <= limits[start]:
+                    decoded[start][pc] = pc + insn.size
+                pc += insn.size
+        return decoded[start].get(pos)
+
     pieces, padding = {}, {}
     prev = 0
     for line in path.read_text().splitlines():
@@ -53,10 +74,14 @@ def reuse(path, coverage, base):
             padding[a] = n
             continue
         s = int(src, 16)
-        if owners.get(s) != owner or text[s:s+n] != b'\1' * n:
-            raise ValueError('source outside verified C: ' + line)
+        pos = s
+        while pos < s + n:
+            pos = checked_end(pos, owner if pos == s else None)
+            if pos is None or pos > s + n:
+                raise ValueError('source outside complete verified C instructions: ' + line)
         pieces[a] = base[s:s+n]
     return pieces, padding
+
 
 def plan(base, coverage, units, release, reuse_map=None):
     """Produce an exhaustive partition. No code or calibration bytes in the map."""

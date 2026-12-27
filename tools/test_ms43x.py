@@ -3,9 +3,11 @@ import csv
 import json
 import os
 from pathlib import Path
+import tempfile
 import unittest
 
 import ms43x as x
+import ms43x_blocks as blocks
 
 
 class Layout(unittest.TestCase):
@@ -25,6 +27,35 @@ class Layout(unittest.TestCase):
                              ({5: b'cde'}, b'12'), ({5: b'cde'}, b'1234')):
             with self.subTest(units=units, local=local), self.assertRaises(ValueError):
                 x.link(spans, base, units, local)
+
+    def test_reuse_instruction_boundaries(self):
+        data = b''.join(blocks.c166.assemble(['mov r4, [0xE0E4]', 'rets'], 0).values())
+        with tempfile.TemporaryDirectory() as tmp:
+            coverage = Path(tmp) / 'stock.tsv'
+            coverage.write_text('start\tsize\tclass\tobject\tlang\tverified\n'
+                                '0\t6\tC:list\tread_rpm\tC\tyes\n')
+            layout = Path(tmp) / 'reuse'
+            layout.write_text('0 0 4 read_rpm\n')
+            self.assertEqual(x.reuse(layout, coverage, data), ({0: data[:4]}, {}))
+            for line in ('0 0 2 read_rpm', '0 2 2 read_rpm', '0 0 4 other', '0 4 4 read_rpm'):
+                layout.write_text(line)
+                with self.subTest(line=line), self.assertRaises(ValueError):
+                    x.reuse(layout, coverage, data)
+
+    def test_block_edits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'block.c'
+
+            def compile_one(statement):
+                path.write_text(f'#include "{blocks.ROOT / "abi.h"}"\n'
+                                'BLOCK(0x10000, example)\n{\n' + statement + '\n}\n')
+                return dict(blocks.compile_file(path))[0x10000]
+
+            self.assertNotEqual(compile_one('r4 = 1;'), compile_one('r4 = 2;'))
+            self.assertNotEqual(compile_one('r4 = MEM16(0xE0E4);'),
+                                compile_one('r4 = MEM16(0xE0E6);'))
+            with self.assertRaises(ValueError):
+                compile_one('r4 = 1;\nif (!r5) return resume(0x10010);')
 
     def test_reject_invalid_input(self):
         for data in (b'', bytes(x.IMAGE), bytes(x.IMAGE - 1)):
@@ -66,6 +97,12 @@ class Layout(unittest.TestCase):
         for addr in (0x4430C, 0x4431E, 0x4B434, 0x4B476):
             self.assertNotEqual(first[addr], second[addr])
         self.assertEqual(first[0x444CC], second[0x444D6])
+        self.assertEqual(first[0x4461A], second[0x44622])
+        self.assertNotEqual(first[0x44630], second[0x44638])
+        self.assertEqual(len(first[0x4467E]), 610)
+        self.assertEqual(len(second[0x44686]), 630)
+        self.assertNotIn(0x3E162, first)
+        self.assertEqual(len(second[0x3E162]), 306)
         self.assertNotEqual(first[0x44664], second[0x4466C])
 
     def check_sources(self, version, image):

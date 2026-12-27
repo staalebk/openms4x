@@ -7,7 +7,8 @@ bytes, vehicle maps or release assembly listings are checked in.
 
 ## Build
 
-Initialize the usual openms4x submodule and put the release repository next to
+Use the normal openms4x build dependencies, including a host C11 compiler
+called `cc`. Initialize the submodule and put the release repository next to
 openms4x, or pass `MS43X_REPO=/path/to/MS43X-Custom-Firmware` to make.
 
 ```sh
@@ -34,35 +35,56 @@ release project's closed-course restrictions.
 ## What is generated
 
 The base target builds the 430069 layout with the stock linker and CI
-placeholders in a temporary directory. The verified C text is used at its
-original addresses. Placeholder assembly and placeholder tables never enter
-the result. The local stock extraction directories are left alone.
+placeholders in a temporary directory. The linker takes verified C instructions at
+their original addresses or places a complete instruction sequence at a new
+address. Placeholder assembly and placeholder tables never enter the result.
+The local stock extraction directories are left alone.
 
 | Release | Stock C bytes | MS43X C bytes | Erased bytes | Local program bytes | Calibration and tail |
 |---|---:|---:|---:|---:|---:|
-| MS43X001 | 289,132 | 1,072 | 77,397 | 91,151 | 65,536 |
-| MS43X002 | 271,808 | 1,082 | 88,917 | 96,945 | 65,536 |
+| MS43X001 | 313,876 | 5,008 | 77,469 | 62,399 | 65,536 |
+| MS43X002 | 300,318 | 6,396 | 89,033 | 63,005 | 65,536 |
 
-MS43X001 reuses 1,120 complete stock C functions and parts of 35 others.
-MS43X002 reuses 1,043 complete functions and parts of 38. Respectively,
-70 and 144 stock C intervals have no reused stock C text. These counts
-describe the stock layout, not the number of new functions in the release.
-`remaining.tsv` beside the images lists affected stock objects and source
-files. New code also occupies former gaps, so use the range map for the
-complete inventory. `local.tsv` lists the original flash offset, length,
-offset in `unported.bin`, and intersecting stock object for every local slice.
-Stock names describe the previous use of a region, even when MS43X has
-repurposed it.
+`remaining.tsv` classifies each original C function by the producers now
+occupying its address range. X001 has 1,120 ranges entirely backed by stock
+C, 59 partially backed by stock C and 46 with no stock C left. X002 has
+1,043, 68 and 114 respectively. These are counts of original intervals,
+since the releases move functions and introduce new entry points. Both
+versions have zero locally extracted bytes inside original C code ranges.
+`local.tsv` identifies the original flash offset, length, compact file
+offset and previous owner of every remaining locally extracted slice.
 
-The C sources under `src/ms43x/` implement the torque mode dispatcher,
-launch control, no-lift shift, rolling anti-lag, the boost scheduler, PWM
-controller and clamp, overboost protection, fuel constant calculation and
-MIL warning. The matching pass in `tools/ms43x_cc.py` adapts c166cc's
-register allocation, instruction selection and call scheduling to the
-release convention before encoding. This pass is specific to these routines.
-It uses the repository's C166 encoder and does not read the release binaries
-or the upstream assembly listings. The linked bytes, rather than the
-listings, are the reference for branch conditions and call targets.
+### C sources and layout
+
+* `src/ms43x/common`, `001`, `002` and `shared` contain the complete C
+  functions and shared definitions. They include torque modes, the boost
+  controller, target and arithmetic helpers, airflow averaging, lambda
+  configuration, flex-fuel diagnostics, the extended logger and the X002
+  warm-up corrections. `tools/ms43x_cc.py` adjusts c166cc register allocation
+  and scheduling to match the release calling conventions.
+* `src/ms43x/blocks` contains edits inside functions where registers,
+  flags and the caller's stack are already live. These include the load
+  model, ignition and injection paths, scheduler, diagnostic dispatch and
+  output interrupts. `BLOCK` binds an entry to its flash offset. A closing
+  brace falls through into adjacent code. An explicit return exits the
+  current far call. A resume operation transfers to another fixed address
+  without changing the frame. Control can also enter from outside a block,
+  including at a statement after a jump.
+* `tools/ms43x_blocks.py` type-checks these fragments with the host compiler,
+  then compiles a restricted, line-oriented C subset with fixed registers
+  and target intrinsics from `abi.h`. Keep one statement per line. The
+  fragments depend on the C166 environment and cannot run as standalone
+  host functions. Both C paths use the existing instruction encoder.
+* `link/ms43x/*.reuse` specifies destination, stock source, byte count
+  and original owner at the start of each reused sequence. The stock
+  addresses and destinations are hexadecimal, lengths are decimal.
+  The build checks instruction boundaries and verified C ownership. The
+  same files identify small erased gaps. X001 moves 24,330 bytes and
+  X002 moves 27,998 bytes. Additional short in-place C runs account for
+  414 and 512 bytes respectively. Reuse preserves instruction bytes,
+  including relative displacements. It does not retarget branches.
+
+Neither compiler takes a release image or assembly listing as input.
 
 ## Release differences
 
@@ -79,14 +101,19 @@ grows from 430 to 440 bytes. Compare the two `controller.c` files to see the fol
   RPM axis and signed comparisons that account for overflow,
 * clamping the minimum command and scaling the final duty before output.
 
-The released X002 code applies the final scaling even though it is missing
-from the standalone controller listing. Arithmetic, table and target-selection
-helpers called at fixed addresses still require the linked program around them.
+The X002 multiplier uses the upper three bits of the product's low word
+where X001 shifts that word left by 15. The source preserves both results.
+The X002 flex-fuel diagnostic and substitute constants move from calibration
+offsets 0x0A0C–0x0A14 to 0x1347–0x134F. The extended logger adds three
+status bits and changes bytes 0x3E–0x40 of the reply. The logger function
+grows from 610 to 630 bytes. X002 also blends the warm-up and wall-film
+corrections and reads the period of output compare channel 29 from RAM.
 
 ## Remaining work
 
 The checked-in maps partition the first 448 KiB into half-open regions.
-`C` takes stock C text, `X` takes complete MS43X C units, `F` emits erased
+`C` takes stock C text at its original location, `R` takes explicitly mapped
+stock C, `X` takes MS43X C functions or blocks, `F` emits erased
 flash and `L` consumes only the corresponding bytes from a compact local
 file. The last 64 KiB are stored separately per variant. Every output starts
 empty and each range has exactly one producer. A failed C match cannot
@@ -96,18 +123,17 @@ release files. Subsequent builds check the same release catalog.
 | Stock classification of local ranges | X001 bytes | X002 bytes |
 |---|---:|---:|
 | Application and boot assembly | 46,392 | 46,222 |
-| Regions occupied by stock C functions | 28,752 | 33,940 |
+| Regions occupied by stock C functions | 0 | 0 |
 | Tables, vectors and reserved data | 12,609 | 12,609 |
 | Former gaps | 3,398 | 4,174 |
 
-The largest remaining tasks are the changed load and injection paths, table
-lookups and associated data, custom diagnostics and communication, and the
-stock assembly-only routines, vectors and boot data. The local regions mix
-code and data. Their size is not a count of missing instructions. Port one
-bounded routine at a time, bind its address and size in the C build, then
-run `python3 tools/ms43x.py 001 --review-map` after `make ms43x-base`.
-Inspect `proposed.map` in the version cache against the tracked map before
-adopting it. The planner considers only verified C text, retaining short
-whole functions or runs of at least 24 matching bytes at stock instruction
-boundaries inside changed functions. Use `002` in place of `001` for X002.
-A normal build never regenerates the map. Run `make test-ms43x` before accepting any new ranges.
+Remaining local sections contain stock assembly-only routines, tables,
+vectors, boot data and code or data placed in former gaps. Their total
+size includes data and cannot be used as a count of missing instructions.
+After porting another range, run `make ms43x-base` followed by
+`python3 tools/ms43x.py 001 --review-map`. Review `proposed.map` in the
+version cache against the tracked map. Automatic in-place matching takes
+complete functions or runs of at least 24 matching instruction bytes in
+changed functions. Shorter runs and shifted sequences require explicit
+entries in the reuse file. Use `002` for the second release. A normal build
+never regenerates the map. Run `make test-ms43x` before accepting new ranges.
