@@ -181,6 +181,12 @@ def ratio(text):
             f'mov r4, [0xFE0E]\nrets\noverflow:\n{limit}\nrets')
 
 
+def warmup(text):
+    # The first lookup survives the second call on the software stack.
+    text = leaf(text).replace('movbz r9, rl4', 'movbz r4, rl4\nmov [-r0], r4')
+    return re.sub(r'mov r13, r9\n(movbs r14, .+)', r'\1\nmov r13, [r0+]', text)
+
+
 def airflow(text):
     text = leaf(text).replace('mov r9, r4\n', '').replace('r9', 'r4')
     return text.replace('mov r12, r4\nshr r12, #1', 'shr r4, #1\nmov r12, r4')
@@ -248,7 +254,7 @@ def compile_units(version):
     extra.update({
         '001': {0x4467E: (610, logger), 0x4461A: (22, saturated_add),
                 0x44630: (52, scale_product), 0x4456C: (172, boost_target)},
-        '002': {0x44686: (630, logger), 0x44622: (22, saturated_add), 0x44638: (52, scale_product),
+        '002': {0x3E162: (306, warmup), 0x44686: (630, logger), 0x44622: (22, saturated_add), 0x44638: (52, scale_product),
                 0x44576: (172, boost_target)},
     }[version])
     expected.update({a: n for a, (n, _) in extra.items()})
