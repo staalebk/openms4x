@@ -32,6 +32,63 @@ against the unmodified release. This does not validate vehicle-specific
 calibration, hardware, emissions compliance or safe operation. Follow the
 release project's closed-course restrictions.
 
+## Development builds
+
+```sh
+make ms43x001-dev ms43x002-dev
+```
+
+Use these targets when changing the MS43X C code. They read the same verified
+release inputs and write separate `*-dev.bin` files and a `relocations.tsv`
+under `images/MS43X001-dev/` and `images/MS43X002-dev/`. They do not require
+the matching plans. Deleting the logger's optional `prefer_next(4)` call
+also leaves these outputs unchanged.
+
+* Both builds pass `--abi=ms43x` for the target arithmetic intrinsics. The
+  release build additionally passes `--match-plan` for the common and
+  version-specific `.ccplan` files. These select register bindings, spills
+  and instruction ordering in c166cc. A plan can depend on the precise
+  expression tree and the lifetimes of temporaries. The release comparison
+  catches drift. Do development work with the plans disabled.
+* Each row in `link/ms43x/*.slots` reserves the original entry and capacity
+  for a complete far function. If it fits, the linker pads unused space
+  with erased bytes. Otherwise c166cc assembles it again at its new address
+  and emits a four-byte far jump at the public entry. The original caller's
+  return address remains on the stack. The reserved pool is
+  `0x2E000..0x2EFFF`. The linker checks that it is erased and fails on
+  overflow. The unmodified sources move nine X001 and eight X002 functions.
+* A fixed-entry fragment can have incoming branches inside it, live flags,
+  a private register bank or a stack frame owned by its caller. Its footprint
+  and those register contracts still apply in development mode. A change
+  to its size requires a layout review. The stock 430069 C baseline and
+  reused instruction spans are also fixed. Only the complete far functions
+  listed in the slot files support automatic growth.
+* The development linker refreshes the program and calibration monitor sums
+  and CRCs. Release builds preserve every published byte. The independent
+  checksum checker reports program CRC differences on all three published
+  X002 files and calibration CRC differences on X002 B25 and B30.
+
+`make test-ms43x` exercises both paths, including recompilation without
+matching hints, branch destinations inside the relocated functions, and
+byte comparisons with every release. These checks establish layout and
+reproducibility. They cannot establish equivalent execution timing.
+
+### Simulator coverage
+
+With ms43sim v0.2.0, all eight development variants and their references
+ended a 15-second warm-idle run with the engine running. The development
+runs recorded 1,495 ten-millisecond ticks each with zero traps or resets.
+The simulator's AsFlashedFull mode corrects checksums when loading each file.
+
+In seven scripted drives per B30 pair, the X001 reference passed, while
+the development program received incomplete verdicts. The simulator skips
+some checks for unknown program builds. X002 also differs at four of the
+seven boot checkpoints, so its boot classification is inconclusive even
+on the published images. Both X002 B30 images exceeded the injector-duty
+check under full load and reported a software reset at `0D:8430` during
+key cycling. The traces differ between builds. Neither identical behavior
+nor hardware suitability has been established.
+
 ## What is generated
 
 The base target builds the 430069 layout with the stock linker and CI
@@ -60,8 +117,8 @@ offset and previous owner of every remaining locally extracted slice.
   functions and shared definitions. They include torque modes, the boost
   controller, target and arithmetic helpers, airflow averaging, lambda
   configuration, flex-fuel diagnostics, the extended logger and the X002
-  warm-up corrections. `tools/ms43x_cc.py` adjusts c166cc register allocation
-  and scheduling to match the release calling conventions.
+  warm-up corrections. The Python driver requests object bytes from
+  c166cc. It does not rewrite the compiler's instruction stream.
 * `src/ms43x/blocks` contains edits inside functions where registers,
   flags and the caller's stack are already live. These include the load
   model, ignition and injection paths, scheduler, diagnostic dispatch and
@@ -70,11 +127,12 @@ offset and previous owner of every remaining locally extracted slice.
   current far call. A resume operation transfers to another fixed address
   without changing the frame. Control can also enter from outside a block,
   including at a statement after a jump.
-* `tools/ms43x_blocks.py` type-checks these fragments with the host compiler,
-  then compiles a restricted, line-oriented C subset with fixed registers
-  and target intrinsics from `abi.h`. Keep one statement per line. The
-  fragments depend on the C166 environment and cannot run as standalone
-  host functions. Both C paths use the existing instruction encoder.
+* `tools/ms43x_blocks.py` runs the host C11 type check and preprocessor.
+  The native compiler parses the result and lowers a restricted C subset
+  using the target primitives in `abi.h`. The logger uses `ROUTINE` with
+  scoped `reg16` locals. The release option `--match-registers` rotates
+  scratch registers and honors preferences. In development the lowest
+  available temporary wins. Both paths use the same instruction encoder.
 * `link/ms43x/*.reuse` specifies destination, stock source, byte count
   and original owner at the start of each reused sequence. The stock
   addresses and destinations are hexadecimal, lengths are decimal.
@@ -84,7 +142,7 @@ offset and previous owner of every remaining locally extracted slice.
   414 and 512 bytes respectively. Reuse preserves instruction bytes,
   including relative displacements. It does not retarget branches.
 
-Neither compiler takes a release image or assembly listing as input.
+The compiler receives no release image or assembly listing.
 
 ## Release differences
 

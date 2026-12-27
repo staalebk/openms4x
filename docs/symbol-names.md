@@ -46,3 +46,31 @@ is called `flt_vanos_any` in the source and maps to `LV_ISA_LIH_ACT`.
 The DMTL macros `LAM_HOLD_OFF` and `LAM_HOLD_ON` select the opposite
 `c_t_dly_fuc_can_on` and `c_t_dly_fuc_can_off` suffixes. These may name
 different sides of a transition. The choices and behavior are preserved.
+
+## Definition and logger cross-checks
+
+The 430069 definition names the two knock adaptation counts at `0x7011C`
+and `0x7011E` as `c_cycnr_ad_adc_knk` and `c_cycnr_ad_rtd_knk`. The XML
+describes 16-bit entries. Both the initialization and monitor code read
+only their low bytes. Their countdowns gate the two requests consumed by
+the RON increment and decrement curves. The flag names follow the direction
+of change of the **factor**, independent of physical spark advance.
+
+Logger offsets in the X001 ADX start at `0xF750`. Add two for the packet
+offsets in `logger.h`, which include the DS2 header. Several discrepancies
+are worth checking when interpreting logs.
+
+| ADX payload | Observed source |
+| --- | --- |
+| `0x00`, bits 5 and 6 | The ADX names the test switch first. The stock names at `FD2E.3` and `FD2E.4` put it second. The logger keeps the numerical bit identifiers. |
+| `0x01`, bit 3 | The catalyst heating field ORs three inputs. The aggregate label does not identify each individual input. |
+| `0x02`, bit 6 | ADX calls `FDCE.5` the fuel pump relay. The stock alias describes an after-run request. The raw logger binding is retained. |
+| `0x22`, `0x24` | The ADX labels additive trims in bank order 1, 2. The firmware reads `0x40DEA` then `0x40C7C`, bank order 2, 1 by stock layout. |
+| `0x3A`, `0x3B` | High bytes of signed idle correction and actuator command respectively. The correction requires signed interpretation. |
+| `0x3C`–`0x3E` | X001 sends a 16-bit boost pulse width and the target high byte. X002 sends a scaled idle-loop counter high byte, duty high byte and target high byte. Use the matching layout. |
+
+The X002 queue flags come from the three ring-buffer overflow paths.
+The idle-loop counter advances only when all three queues are empty.
+The scheduler scales and negates it every 100 ms. No percentage conversion
+is assumed. The pressure history names follow the shift assignments and
+the two- or four-sample difference used to calculate `map_grd`.
