@@ -13,7 +13,7 @@ import c166
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/ms43x/blocks'
 FLAGS = dict(equal='EQ', unequal='NE', below='ULT', above='UGT',
-             at_most='ULE', at_least='UGE', negative='SLT', overflow='V')
+             at_most='ULE', at_least='UGE', negative='SLT', nonnegative='SGE', overflow='V')
 TEST = {'==': 'EQ', '!=': 'NE', '<': 'ULT', '>': 'UGT', '<=': 'ULE', '>=': 'UGE'}
 PORTS = {'port7': 'P7', 'port8': 'P8', 'cc6ic': 'CC6IC'}
 

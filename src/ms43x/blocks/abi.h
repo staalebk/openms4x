@@ -52,11 +52,11 @@ extern volatile u8 *data_byte(u16 address);
 #define r14 bank[14].word
 #define r15 bank[15].word
 extern volatile struct {
-    _Bool equal, unequal, below, above, at_most, at_least, negative, overflow;
+    _Bool equal, unequal, below, above, at_most, at_least, negative, nonnegative, overflow;
 } flags;
 extern volatile u32 product;
 extern const u16 ZEROS, ONES;
-extern volatile u16 P7, P8, CC6IC, CC23IC, CC29IC, CCM7;
+extern volatile u16 P7, P8, CC6IC, CC23IC, CC29IC, CCM7, BUSCON4;
 extern volatile reg16 port7, port8, cc6ic;
 extern void invoke(u32, u16, u16, ...);
 extern void call(u32), resume(u32), resume_long(u32), resume_far(u32);
