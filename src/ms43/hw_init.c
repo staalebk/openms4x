@@ -471,6 +471,10 @@ void ds2_session_mode_reset(void) /* 430069: 0x29022 */
 #if SW_GEN >= 430055 && SW_GEN < 430066
 extern bit b56_FD1E_4;
 #endif
+#if MS43X == 2
+extern void f_3E162(void);
+#define update_warmup f_3E162
+#endif
 void warm_reinit(void) /* 430069: 0x29B6A; name inferred */
 {
     uint16 i;
@@ -492,7 +496,11 @@ void warm_reinit(void) /* 430069: 0x29B6A; name inferred */
     cam_ex_diag_cyc_init();
     b_FD48_1 = 0;
     b_FD48_0 = 0;
+#ifdef MS43X
+    rpm_crank_vars_reset();
+#else
     rpm_crank_vars_reset_cb();
+#endif
     maf = 0;
     maf_mes = 0;
     eng_load = 0;
@@ -596,10 +604,17 @@ void warm_reinit(void) /* 430069: 0x29B6A; name inferred */
 #endif
     _bfld(ivvt_ex_flags, 0x07, 0x02);
     vo = sub_u16_sat(sub_u16_sat(add_u16_sat(add_u16_sat(c_cam_op_in, c_cam_op_ex) >> 1, 0x93), c_cam_ini_in), c_cam_ini_ex);
+#if MS43X == 2
+    update_warmup();
+    sa_diag_timers();
+#else
     vo_cor_calc();
     sa_diag_timers();
+#endif
+#ifndef MS43X
     if (cfg_sa_diag_dis)
         opst_x_e13c_reset_max_b();
+#endif
     x_E400 = 0;
     v_4047D = 0;
     _bfld(i_FDAC, 0x0300, 0);

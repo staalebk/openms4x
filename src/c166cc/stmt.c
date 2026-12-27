@@ -1055,6 +1055,27 @@ static void s_switch(Gen *g, Node *s) {
         free(code);
         free(em);
     }
+    /* Order the hot tests of a sparse switch independently of the case
+     * bodies. Only apply the preference if every requested case exists. */
+    const char *hot = cc_match_value(g->fname, "cases");
+    if (hot) {
+        int *preferred = cc_alloc(nord * sizeof *order);
+        memcpy(preferred, order, nord * sizeof *order);
+        int k = 0;
+        while (*hot) {
+            char *end;
+            long value = strtol(hot, &end, 0);
+            if (end == hot || (*end && *end != ',')) cc_raise("bad switch preference");
+            int j = k;
+            while (j < nord && cs[preferred[j]].val != value) j++;
+            if (j == nord) break;
+            int index = preferred[j];
+            memmove(preferred+k+1, preferred+k, (j-k)*sizeof *preferred);
+            preferred[k++] = index;
+            hot = *end ? end+1 : end;
+        }
+        if (!*hot) memcpy(order, preferred, nord * sizeof *order);
+    }
     for (i = 0; i < nord; i++) {
         int val = cs[order[i]].val;
         if (!(i == 0 && val == 0 && g->has_flags && g->flags_reg == r)) {

@@ -104,6 +104,15 @@ inline bit nzw(uint16 x) { return x != 0; }
     cam_sp_in_lgrd = mul_s16_shr8_s8((sint8)(cam_sp_in_lgrd - 0x80), c_fac_cam_sp_in_isapwm_min) + 0x80
 
 /* Update engine operating-state flags, timers, and catalyst/adaptation modes. */
+#ifdef MS43X
+#if MS43X == 1
+#define ms43x_wallfilm_init f_4B394
+#else
+#define ms43x_wallfilm_init f_4B80C
+#endif
+extern void ms43x_wallfilm_init(void), f_16B94(void);
+#define select_load_reference f_16B94
+#endif
 void opstate_mode_update(void) /* 430069: 0x2A3EC */
 {
     uint16 w;
@@ -490,7 +499,11 @@ void opstate_mode_update(void) /* 430069: 0x2A3EC */
                 x_E3C2 = c_t_ti_tra_pas;
             }
             lv_ast = 1;
+#ifdef MS43X
+            ms43x_wallfilm_init();
+#else
             fuel_wallfilm_start_init();
+#endif
             b_FD4C_14 = 0;
             x_E416 = c_t_max_rest;
             cycnr_st = 0;
@@ -561,11 +574,17 @@ void opstate_mode_update(void) /* 430069: 0x2A3EC */
             }
 #endif
             sa_diag();
+#ifndef MS43X
             if (cfg_sa_diag_dis)
                 opst_x_e13c_reset_max();
+#endif
             fsd_stop_max();
             ds2_adapt_init_and_reset();
+#ifdef MS43X
+            select_load_reference();
+#else
             maf_kgh_diag = c_maf_kgh_diag_ini;
+#endif
             b_FD48_3 = 1;
             ch_2_time_calc();
             if (vehicle_speed_u8 <= c_vs_max_ch_2) {

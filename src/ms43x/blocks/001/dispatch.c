@@ -2,14 +2,12 @@
 #include "../abi.h"
 
 #define ac_load_delay_tmr MEM16(0xE3B0)
-#define build_log_packet() call(0x4467E)
 #define c_conf_n_max MEM8(0x131E)
 #define flag_FD2A_12 BIT(0xFD2A, 12)
 #define flag_FD4A_7 BIT(0xFD4A, 7)
 #define flag_FD50_0 BIT(0xFD50, 0)
 #define flag_FD6E_1 BIT(0xFD6E, 1)
 #define fn_4b31a() call(0x4B31A)
-#define fn_4b394() call(0x4B394)
 #define fn_53bf8() call(0x53BF8)
 #define lv_n_lim_etc_mon BIT(0xFD0A, 12)
 #define lv_n_max BIT(0xFD9A, 15)
@@ -20,11 +18,6 @@
 #define opst_stop BIT(0xFD2C, 7)
 #define ram_403F1 MEM8(0x83F1)
 #define select_threshold() call(0x2A3A8)
-
-BLOCK(0x26A10, dispatch_26a10)
-{
-    build_log_packet();
-}
 
 BLOCK(0x2A3A8, select_threshold)
 {
@@ -52,11 +45,6 @@ loc_2a3da:
     flag_FD2A_12 = 1;
 loc_2a3e4:
     return;
-}
-
-BLOCK(0x2AE12, dispatch_2ae12)
-{
-    fn_4b394();
 }
 
 BLOCK(0x433DE, dispatch_433de)
@@ -103,31 +91,6 @@ BLOCK(0x43A4C, dispatch_43a4c)
     if (flags.at_most) return resume_long(0x43CBC);
     flag_FD4A_7 = 0;
     return resume_long(0x43CBC);
-}
-
-BLOCK(0x582E4, dispatch_582e4)
-{
-    return resume_long(0x58438);
-}
-
-BLOCK(0x582EC, dispatch_582ec)
-{
-    return resume_long(0x58438);
-}
-
-BLOCK(0x582F4, dispatch_582f4)
-{
-    return resume_long(0x58438);
-}
-
-BLOCK(0x582FC, dispatch_582fc)
-{
-    return resume_long(0x58438);
-}
-
-BLOCK(0x5837A, dispatch_5837a)
-{
-    if (flags.unequal) return resume(0x58424);
 }
 
 BLOCK(0x6060C, dispatch_6060c)

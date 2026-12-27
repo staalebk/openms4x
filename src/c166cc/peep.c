@@ -763,6 +763,7 @@ static int lab_before(char **lines, int i, const char *lab) {
 char **cc_relax(char **lines, int n, int org, int *nout) {
     Lines LONG, OUT;
     extern int cc_ms43x_version;
+    int wide_return = cc_match_option(org, "wide-return");
     int wide_exit = cc_match_option(org, "wide-exit");
     int wide_chain = cc_match_option(org, "wide-chain");
     int wide_guard = cc_match_option(org, "wide-guard");
@@ -877,7 +878,7 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
         /* Keep the wider encoding where stock branches span code omitted
          * by the variant. Only forward jumps to the restore sequence qualify. */
         if (wide_guard && tpc > a && ss == 4 && e > 180) lim = -1;
-        if ((wide_exit || (wide_chain && i+1 < nb &&
+        if ((wide_exit || (wide_return && e > 160) || (wide_chain && i+1 < nb &&
              !strcmp(brs[i+1].lab, brs[i].lab))) && tpc > a) {
             const char *to = first_insn_after_label(&OUT, brs[i].lab);
             if (to && strstr(to, ", [r0+]")) lim = -1;
@@ -1026,19 +1027,33 @@ extern char **cc_schedule(const char *, char **, int *);
 /* Preserve a hole in a release at an existing branch boundary. Do this
  * before assembly so the assembler still resolves all branch targets. */
 static void reserve_gap(Lines *lines, int org) {
-    int start, bytes = cc_match_gap(org, &start);
-    if (!bytes) return;
+    const char *spec = cc_match_value(cc_strf("f_%05X", org), "gap");
+    if (!spec) return;
     Lay layout;
     layout_lines(lines->s, lines->n, org, &layout, 0);
-    int i = 0;
-    while (i < lines->n && layout.addrs[i] < start) i++;
-    int valid = i && i < lines->n && layout.addrs[i] == start &&
-        ends_colon(lines->s[i]) && (!strncmp(skip_ws(lines->s[i-1]), "jmpa cc_UC,", 11) ||
-                                    !strncmp(skip_ws(lines->s[i-1]), "jmpr cc_UC,", 11));
+    int i = 0, added = 0;
+    while (*spec) {
+        unsigned start, length;
+        int used = 0;
+        if (sscanf(spec, "%x:%u%n", &start, &length, &used) != 2 ||
+            start > 0x7ffff || !length || length > 0x1000 || ((start | length) & 1))
+            cc_raise("invalid instruction gap for %05X", org);
+        spec += used;
+        int nop = *spec == 'n';
+        if (nop) spec++;
+        if (*spec && *spec++ != ',') cc_raise("invalid gap separator");
+        while (i < layout.n && layout.addrs[i] + added < (int)start) i++;
+        int at = i + added / 2;
+        const char *prev = at ? skip_ws(lines->s[at-1]) : "";
+        if (i >= layout.n || layout.addrs[i] + added != (int)start ||
+            !ends_colon(lines->s[at]) || (strncmp(prev, "jmpa cc_UC,", 11) &&
+            strncmp(prev, "jmpr cc_UC,", 11) && strcmp(prev, "rets")))
+            cc_raise("gap at %05X requires a non-fallthrough label", start);
+        for (unsigned j = 0; j < length; j += 2)
+            lines_ins(lines, at, sdup(nop ? "    nop" : "    dw 0xFFFF"));
+        added += (int)length;
+    }
     lay_free(&layout);
-    if (!valid) cc_raise("gap at %05X requires a non-fallthrough label", start);
-    for (int j = 0; j < bytes; j += 2)
-        lines_ins(lines, i, sdup("    dw 0xFFFF"));
 }
 
 int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *len,

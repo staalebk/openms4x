@@ -54,18 +54,13 @@ int cc_match_option(int org, const char *key) {
     return opts && has(opts,key);
 }
 
-int cc_match_gap(int org, int *address) {
-    if (!count) return 0;
-    const char *opts = options_for(cc_strf("f_%05X", org));
-    const char *gap = opts ? strstr(opts, " gap=") : NULL;
-    if (!gap) return 0;
-    unsigned start, length;
-    char term;
-    if (sscanf(gap, " gap=%x:%u%c", &start, &length, &term) != 3 ||
-        term != ' ' || start > 0x7ffff || !length || length > 0x1000 ||
-        ((start | length) & 1)) cc_raise("invalid instruction gap for %05X", org);
-    *address = (int)start;
-    return (int)length;
+const char *cc_match_value(const char *name, const char *key) {
+    if (!count || !name) return NULL;
+    const char *opts = options_for(name);
+    const char *value = opts ? strstr(opts, cc_strf(" %s=", key)) : NULL;
+    if (!value) return NULL;
+    value += strlen(key) + 2;
+    return cc_strndup(value, strcspn(value, " "));
 }
 
 static Ins parse(const char *s) {
@@ -251,7 +246,8 @@ char **cc_schedule(const char *name, char **lines, int *size) {
     /* Layout-only policies must preserve labels and switch metadata. */
     if (eq(opts," shared-return ") || eq(opts," local-returns ") ||
         eq(opts," wide-exit ") || eq(opts," wide-guard ") ||
-        eq(opts," wide-chain ") || !strncmp(opts," gap=",5)) return lines;
+        eq(opts," wide-chain ") || strstr(opts," gap=") ||
+        strstr(opts," cases=")) return lines;
 
     /* Pad lookahead with empty instructions. Never inspect another function. */
     Ins *p=cc_alloc((*size+10)*sizeof *p);

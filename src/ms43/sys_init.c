@@ -653,12 +653,16 @@ void sys_ee_fault_flags_update(void) /* 430069: 0x582DE; name inferred */
 			if (!b_FD6C_9)
 				P6_FFCC_6 = 1;
 			i_F8E8 = T1_FE52 - 0x0753;
+#ifndef MS43X
 			if (b_FD1A_12)
 				immo_flash_record_program();
+#endif
 #if SW_GEN >= 430055   /* 430037: no fmem_immo_codeword_program call */
 			fmem_immo_codeword_program();
 #endif
+#if MS43X != 2
 			flash_cal_ident_verify_write();
+#endif
 			x_E7DF = 0;
 			x_E7E0 = 0;
 			x_E7E1 = 0;

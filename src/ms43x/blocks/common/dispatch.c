@@ -2,8 +2,6 @@
 #include "../abi.h"
 
 #define blend() call(0x51850)
-#define ds2_adapt_init_and_reset() call(0x407AA)
-#define ds2_reply_nak() call(0x1FFB6)
 #define flag_FD34_0 BIT(0xFD34, 0)
 #define flag_FD34_2 BIT(0xFD34, 2)
 #define flag_FD80_13 BIT(0xFD80, 13)
@@ -12,22 +10,16 @@
 #define flex_fuel() call(0x441EC)
 #define fn_1f41a() call(0x1F41A)
 #define fn_5114a() call(0x5114A)
-#define fsd_stop_max() call(0x5ADA2)
 #define ignition_blend MEM8(0x8484)
 #define immo_cutout_flags_update() call(0x2FCE4)
-#define lv_er_delay_st BIT(0xFD2A, 13)
 #define map_sched_rr() call(0x433D8)
 #define opst_puc BIT(0xFD2C, 12)
 #define ram_403C0 MEM8(0x83C0)
 #define ram_403C1 MEM8(0x83C1)
 #define ram_E402 MEM16(0xE402)
-#define ram_F910 MEM16(0xF910)
 #define reset_ignition_flags() call(0x2D442)
-#define rpm_crank_vars_reset() call(0x1279C)
-#define sa_diag() call(0x3DEB6)
 #define sa_pump_relay_cmd BIT(0xFDCE, 12)
 #define select_lambda_variant() call(0x16D8A)
-#define select_load_reference() call(0x16B94)
 #define torque_control() call(0x3FCCC)
 
 BLOCK(0x1029A, dispatch_1029a)
@@ -69,96 +61,6 @@ BLOCK(0x1F41A, dispatch_1f41a)
     immo_cutout_flags_update();
     flag_FD34_2 = 1;
     return;
-}
-
-BLOCK(0x1FB7C, dispatch_1fb7c)
-{
-    if (rl4 == 0x0B) return resume(0x1FC36);
-    if (rl4 == 6) return resume(0x1FC24);
-    if (rl4 == 5) return resume(0x1FC18);
-    if (rl4 == 4) return resume(0x1FC1E);
-    if (rl4 == 0x14) return resume(0x1FC1E);
-    if (rl4 == 0x24) return resume(0x1FC1E);
-    if (rl4 == 7) return resume(0x1FC2A);
-    if (rl4 == 0x0A) return resume(0x1FC30);
-}
-
-BLOCK(0x1FC84, dispatch_1fc84)
-{
-    ds2_reply_nak();
-}
-
-BLOCK(0x1FC8A, dispatch_1fc8a)
-{
-    ds2_reply_nak();
-}
-
-BLOCK(0x25B84, dispatch_25b84)
-{
-    r4 = 1;
-    ram_F910 = r4;
-}
-
-BLOCK(0x25C2E, dispatch_25c2e)
-{
-    if (rl4 == 0xB0) return resume_long(0x26A10);
-}
-
-BLOCK(0x25CC0, dispatch_25cc0)
-{
-    if (flags.equal) return resume_long(0x26A28);
-}
-
-BLOCK(0x265C8, dispatch_265c8)
-{
-    idle_slots(4);
-}
-
-BLOCK(0x26A16, dispatch_26a16)
-{
-    idle_slots(3);
-}
-
-BLOCK(0x27F16, dispatch_27f16)
-{
-    if (flags.equal) return resume_long(0x280A2);
-}
-
-BLOCK(0x2862E, dispatch_2862e)
-{
-    if (flags.equal) return resume_long(0x28944);
-}
-
-BLOCK(0x2864E, dispatch_2864e)
-{
-    if (flags.equal) return resume_long(0x28CA8);
-}
-
-BLOCK(0x286BE, dispatch_286be)
-{
-    if (flags.equal) return resume_long(0x29012);
-}
-
-BLOCK(0x29BA8, dispatch_29ba8)
-{
-    rpm_crank_vars_reset();
-}
-
-BLOCK(0x2AF8A, dispatch_2af8a)
-{
-    if (flags.unequal) return resume(0x2AF9C);
-}
-
-BLOCK(0x2AF8E, dispatch_2af8e)
-{
-    goto loc_2af9e;
-    idle_slots(6);
-    lv_er_delay_st = 1;
-loc_2af9e:
-    sa_diag();
-    fsd_stop_max();
-    ds2_adapt_init_and_reset();
-    select_load_reference();
 }
 
 BLOCK(0x30086, dispatch_30086)

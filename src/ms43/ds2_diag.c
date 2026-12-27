@@ -822,10 +822,15 @@ void ds2_clear_pvs_bls_counters(void) /* 430069: 0x25B76 */ { ctr_pvs_bls = 0; k
 
 void ds2_cmd_boot_jump_check(void) /* 430069: 0x25B84 */
 {
+#ifdef MS43X
+    i_F910 = 1;
+    fc_00234();
+#else
     if (opst_stop)
         fc_00234();
     else
         ds2_reply_rejected();
+#endif
 }
 
 #if SW_GEN >= 430055   /* no counterpart in 430037 */
@@ -861,6 +866,14 @@ void ds2_crc_status(void) /* 430069: 0x25BCA; name inferred */
 }
 
 /* far calibration objects read by the 0x03 freeze service */
+#ifdef MS43X
+#if MS43X == 1
+#define build_log_packet f_4467E
+#else
+#define build_log_packet f_44686
+#endif
+extern void build_log_packet(void);
+#endif
 void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
 {
     uint16 t;
@@ -1231,7 +1244,11 @@ void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
         if (b_FD1C_1) t |= 4;
         if (b_FD1A_14 || !b_FD1A_15) t |= 0x08;
         if (cfg_o2_dn_present) t |= 0x10;
+#ifdef MS43X
+        _nop(); _nop(); _nop(); _nop();
+#else
         if (cfg_sa_diag_dis) t |= 0x20;
+#endif
         if (!b_FD9C_1 && !b_FD1E_2) t |= 0x40;
         if (b_FD9C_1) t |= 0x80;
         DS2_REPLY.data[1] = t;
@@ -1384,18 +1401,29 @@ void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
             a++;
         }
         break;
+#ifdef MS43X
+    case 0xB0:
+        build_log_packet();
+        break;
+    case 0xB1:
+        goto unsupported_value;
+#else
     case 0xB0:
         ds2_reply_param_err();
         break;
     case 0xB1:
         ds2_reply_param_err();
         break;
+#endif
     case 0xFF:
         v_4076E = 0;
         b_FD28_9 = 0;
         ds2_reply_ack();
         break;
     default:
+#ifdef MS43X
+    unsupported_value:
+#endif
         ds2_reply_param_err();
         break;
     }
@@ -2274,6 +2302,7 @@ void req_code_handler(void) /* 430069: 0x27F06; name inferred */
         }
         break;
     case 2:
+#ifndef MS43X
         if (cfg_sa_diag_dis) {
             if (sa_diag_state != 0) {
                 if (sa_diag_state != 2)
@@ -2281,7 +2310,9 @@ void req_code_handler(void) /* 430069: 0x27F06; name inferred */
                 ds2_act_test_active = 0;
                 sa_diag_state = 0;
             }
-        } else if (sa_diag_ee_ready) {
+        } else
+#endif
+        if (sa_diag_ee_ready) {
             if (sa_diag_state != 0) {
                 if (sa_diag_state != 2)
                     sa_diag_timers();
@@ -2721,6 +2752,7 @@ void ds2_read_fault_status(void) /* 430069: 0x28618; name inferred */
         DS2_REPLY.len = DS2_LEN(3);
         break;
     case 2:
+#ifndef MS43X
         if (cfg_sa_diag_dis) {
             if (sa_diag_state == 2) {
                 ds2_act_test_active = 0;
@@ -2744,7 +2776,9 @@ void ds2_read_fault_status(void) /* 430069: 0x28618; name inferred */
             }
             DS2_REPLY.status = DS2_ACK;
             DS2_REPLY.len = DS2_LEN(6);
-        } else if (sa_diag_ee_ready) {
+        } else
+#endif
+        if (sa_diag_ee_ready) {
             if (sa_diag_state == 2) {
                 ds2_act_test_active = 0;
                 sa_diag_state = 0;
@@ -2870,6 +2904,7 @@ void ds2_read_fault_status(void) /* 430069: 0x28618; name inferred */
             ds2_reply_param_err();
         break;
     case 0x81:
+#ifndef MS43X
         if (cfg_sa_diag_dis) {
             if (b_FD8C_0)
                 DS2_REPLY.data[0] = 0;
@@ -2880,6 +2915,7 @@ void ds2_read_fault_status(void) /* 430069: 0x28618; name inferred */
             DS2_REPLY.status = DS2_ACK;
             DS2_REPLY.len = DS2_LEN(3);
         } else
+#endif
             ds2_reply_param_err();
         break;
     case 0x83:
@@ -3060,6 +3096,7 @@ void ds2_read_fault_status(void) /* 430069: 0x28618; name inferred */
         DS2_REPLY.len = DS2_LEN(2);
         break;
     case 0xBA:
+#ifndef MS43X
         if (cfg_sa_diag_dis) {
             if (ds2_act_sa_valve_ovr)
                 DS2_REPLY.data[0] = 0;
@@ -3070,6 +3107,7 @@ void ds2_read_fault_status(void) /* 430069: 0x28618; name inferred */
             DS2_REPLY.status = DS2_ACK;
             DS2_REPLY.len = DS2_LEN(3);
         } else
+#endif
             ds2_reply_param_err();
         break;
     default:
@@ -3658,8 +3696,13 @@ void ds2_cmd_dispatch(void) /* 430069: 0x1FB76 */
 	case 0x43: ds2_reset_adaptations(); break;
 	case 0x44: ds2_cmd_adapt_reset_sel(); break;
 	case 0x53: ds2_prog_request(); break;
+#ifdef MS43X
+	case 0x6C: ds2_reply_nak(); break;
+	case 0x6D: ds2_reply_nak(); break;
+#else
 	case 0x6C: ds2_cmd_read_e2d0_status(); break;
 	case 0x6D: ds2_cmd_check_fd28_12(); break;
+#endif
 	case 0x90: ds2_boot_entry_check(); break;
 	case 0x91: ds2_cmd_boot_jump_check(); break;
 	case 0x9E: ds2_reply_ack_set_e42c(); break;

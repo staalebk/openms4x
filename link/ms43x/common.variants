@@ -2,7 +2,14 @@
 1279C    1279C   hw_init.c
 16C0A    16C0A   sensors.c
 1F0AE    1F0AE   fuel.c
+1FB76    1FB76   ds2_diag.c
+25B84    25B84   ds2_diag.c
+25C1E    25C1E   ds2_diag.c
+27F06    27F06   ds2_diag.c
+28618    28618   ds2_diag.c
+29B6A    29B6A   hw_init.c
 2A1F2    2A1EA   fuel.c
+2A3EC    2A3EC   opstate.c
 2BBB4    2BBB4   ignition.c
 2BE92    2BE92   util.c
 2C27C    2D442   util.c
@@ -25,6 +32,7 @@
 49700    49700   sys_init.c
 543F4    543F4   can_rx_service.c
 580AC    580AC   scheduler.c
+582DE    582DE   sys_init.c
 58504    58504   vanos.c
 58BE2    58BE2   speed_limits.c
 58FB2    3D650   eeprom_rec0.c

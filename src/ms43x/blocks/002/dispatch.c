@@ -3,7 +3,6 @@
 
 #define ac_load_delay_tmr MEM16(0xE3B0)
 #define blend() call(0x51850)
-#define build_log_packet() call(0x44686)
 #define c_conf_n_max MEM8(0x131C)
 #define c_t_cp_3 MEM16(0x0854)
 #define c_t_ti_ad_1 MEM16(0x090E)
@@ -16,20 +15,16 @@
 #define flag_FD2A_12 BIT(0xFD2A, 12)
 #define flag_FD34_9 BIT(0xFD34, 9)
 #define flag_FD4A_7 BIT(0xFD4A, 7)
-#define flag_FD4C_13 BIT(0xFD4C, 13)
 #define flag_FD50_0 BIT(0xFD50, 0)
 #define flag_FD94_15 BIT(0xFD94, 15)
 #define flag_FD94_7 BIT(0xFD94, 7)
 #define flag_at_in_gear BIT(0xFD9C, 8)
 #define flag_iga_overrun_act BIT(0xFD9E, 4)
-#define fmem_immo_codeword_program() call(0x54146)
 #define fn_4b544() call(0x4B544)
 #define fn_4b792() call(0x4B792)
-#define fn_4b80c() call(0x4B80C)
 #define fn_5022a() call(0x5022A)
 #define fn_51a64() call(0x51A64)
 #define fn_53bf8() call(0x53BF8)
-#define fuel_wallfilm_start_init() call(0x45434)
 #define iga_lgrd_ramp_dir BIT(0xFD52, 15)
 #define iga_lgrd_ramp_done BIT(0xFD54, 0)
 #define injection_blend MEM8(0x8483)
@@ -54,7 +49,6 @@
 #define state_t_sdl_cp MEM8(0x8136)
 #define t_iga_ch MEM16(0xE3CE)
 #define tco MEM8(0x8433)
-#define update_warmup() call(0x3E162)
 
 BLOCK(0x1DB6A, dispatch_1db6a)
 {
@@ -109,16 +103,6 @@ BLOCK(0x207A6, dispatch_207a6)
     r4 = c_t_cp_3;
 }
 
-BLOCK(0x26A10, dispatch_26a10)
-{
-    build_log_packet();
-}
-
-BLOCK(0x29DEA, dispatch_29dea)
-{
-    update_warmup();
-}
-
 BLOCK(0x2A3A8, select_threshold)
 {
     if (lv_n_lim_etc_mon) goto loc_2a3b2;
@@ -145,21 +129,6 @@ loc_2a3da:
     flag_FD2A_12 = 1;
 loc_2a3e4:
     return;
-}
-
-BLOCK(0x2AA5A, dispatch_2aa5a)
-{
-    fuel_wallfilm_start_init();
-}
-
-BLOCK(0x2AB46, dispatch_2ab46)
-{
-    fuel_wallfilm_start_init();
-}
-
-BLOCK(0x2AE12, dispatch_2ae12)
-{
-    fn_4b80c();
 }
 
 BLOCK(0x302E8, dispatch_302e8)
@@ -248,42 +217,6 @@ BLOCK(0x43A7C, dispatch_43a7c)
     if (flags.at_most) return resume_long(0x43CEC);
     flag_FD4A_7 = 0;
     return resume_long(0x43CEC);
-}
-
-BLOCK(0x45434, dispatch_45434)
-{
-    flag_FD4C_13 = 1;
-    return;
-}
-
-BLOCK(0x582E4, dispatch_582e4)
-{
-    return resume_long(0x58434);
-}
-
-BLOCK(0x582EC, dispatch_582ec)
-{
-    return resume_long(0x58434);
-}
-
-BLOCK(0x582F4, dispatch_582f4)
-{
-    return resume_long(0x58434);
-}
-
-BLOCK(0x582FC, dispatch_582fc)
-{
-    return resume_long(0x58434);
-}
-
-BLOCK(0x5837A, dispatch_5837a)
-{
-    if (flags.unequal) return resume(0x58420);
-}
-
-BLOCK(0x583C0, dispatch_583c0)
-{
-    fmem_immo_codeword_program();
 }
 
 BLOCK(0x58844, dispatch_58844)
