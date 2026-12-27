@@ -131,16 +131,22 @@ def local_inventory(spans, path):
     return ('\n'.join(lines) + '\n').encode()
 
 
-def build(version, repo, rebuild=False, review_map=False):
+def build(version, repo, rebuild=False, review_map=False, development=False):
     tag = 'MS43X' + version
     base = (CACHE / 'base.bin').read_bytes()
     if ms43_hashes.sha256(base) != ms43_hashes.of(430069)['ci_source_code']:
         raise ValueError('bad C baseline, rerun make ms43x-base')
-    units = compile_units(version)
+    if development:
+        from ms43x_dev import development_units, place_bodies, checksums
+        slots = (LAYOUT / f'{version}.slots').read_text().splitlines()
+        limits = {int(a, 16): int(n) for a, n in (s.split() for s in slots if s and not s.startswith('#'))}
+        units, bodies, redirects = development_units(version, limits)
+    else:
+        units = compile_units(version)
     moves = reuse(LAYOUT / f'{version}.reuse', CACHE / 'coverage.tsv', base)
     catalog = json.loads((LAYOUT / f'{version}.json').read_text())
     cache = CACHE / tag
-    output = ROOT / 'images' / tag
+    output = ROOT / 'images' / (tag + '-dev' if development else tag)
     cache.mkdir(parents=True, exist_ok=True)
     refs = {}
     if not rebuild:
@@ -159,17 +165,30 @@ def build(version, repo, rebuild=False, review_map=False):
     local_path = cache / 'unported.bin'
     local = local_path.read_bytes() if rebuild else extract(spans, sample)
     program = link(spans, base, units, local, moves[0])
-    if not rebuild and program != sample[:PROGRAM]:
+    if development:
+        program = place_bodies(program, spans, bodies)
+    elif not rebuild and program != sample[:PROGRAM]:
         off = next(i for i, (a, b) in enumerate(zip(program, sample)) if a != b)
         raise ValueError(f'{tag}: first program difference at 0x{off:05X}')
     results = {}
     for name, expected in catalog.items():
         cal = (cache / name).read_bytes() if rebuild else refs[name][PROGRAM:]
+        if development:
+            results[name] = checksums(program + cal)
+            continue
         results[name] = checked(version, name, program + cal, expected)
         if not rebuild and results[name] != refs[name]:
             raise ValueError(f'{name}: byte comparison failed')
     # Publish only after every variant has passed.
     output.mkdir(parents=True, exist_ok=True)
+    if development:
+        rows = ['entry\taddress\tbytes']
+        rows += [f'{start:05X}\t{dest:05X}\t{len(bodies[dest])}' for start, dest in redirects.items()]
+        write_atomic(str(output / 'relocations.tsv'), ('\n'.join(rows) + '\n').encode())
+        for name, data in results.items():
+            write_atomic(str(output / (Path(name).stem + '-dev.bin')), data)
+        print(f'{tag}: {len(results)} development images in {output}, {len(bodies)} relocated functions')
+        return
     if not rebuild:
         write_atomic(str(local_path), local)
         for name, data in results.items():
@@ -191,10 +210,11 @@ if __name__ == '__main__':
     parser.add_argument('version', choices=VERSIONS)
     parser.add_argument('--repo', type=Path, default=ROOT.parent / 'MS43X-Custom-Firmware')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--dev', action='store_true', help='build separately without release scheduling')
     mode.add_argument('--rebuild', action='store_true', help='use previously extracted sections')
     mode.add_argument('--review-map', action='store_true', help='propose a layout without installing it')
     args = parser.parse_args()
     try:
-        build(args.version, args.repo, args.rebuild, args.review_map)
+        build(args.version, args.repo, args.rebuild, args.review_map, args.dev)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))

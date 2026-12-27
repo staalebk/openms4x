@@ -86,3 +86,7 @@ $(addsuffix -rebuild,$(MS43X_TARGETS)): ms43x%-rebuild: ms43x-base
 .PHONY: test-ms43x
 test-ms43x: ms43x-base
 	SW_VERSION=430069 MS43X_REPO="$(MS43X_REPO)" $(PY) tools/test_ms43x.py
+
+.PHONY: ms43x001-dev ms43x002-dev
+ms43x001-dev ms43x002-dev: ms43x%-dev: ms43x-base
+	SW_VERSION=430069 $(PY) tools/ms43x.py $* --dev --repo "$(MS43X_REPO)"

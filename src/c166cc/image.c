@@ -230,6 +230,30 @@ static void unit_anns(char **lines, int nlines) {
 }
 
 static int u_run = -1;
+
+/* For a moved far function preserve the public entry. Internal absolute
+ * jumps use the body address. Calls still use the stable public symbol. */
+static struct { unsigned entry, body; } moves[128];
+static int nmoves;
+
+void cc_place(const char *spec) {
+    unsigned a, b;
+    char extra;
+    if (nmoves >= 128 || sscanf(spec,"%x:%x%c",&a,&b,&extra)!=2 ||
+        a>=CODE_END || b>=CODE_END || ((a|b)&1))
+        cc_raise("bad --place ENTRY:BODY (hex file offsets): %s",spec);
+    for (int i=0;i<nmoves;i++)
+        if (moves[i].entry==a || moves[i].body==b) cc_raise("duplicate --place: %s",spec);
+    moves[nmoves].entry=a;
+    moves[nmoves++].body=b;
+}
+
+static int placement(unsigned off) {
+    for (int i=0;i<nmoves;i++)
+        if (moves[i].entry==off) return (int)moves[i].body;
+    return -1;
+}
+
 static void unit_ok(int off, const unsigned char *code, int len, char **lines, int nlines, int asm_lines) {
     int i, nl = 0, k;
     volatile int nw = 0, nt = 0;
@@ -246,6 +270,14 @@ static void unit_ok(int off, const unsigned char *code, int len, char **lines, i
     fprintf(stdout,
             "BEGIN\nfile %s\nlang %s\nname %s\nshown %s\noff %X\nstatus OK\nerr\n",
             u_file, u_lang, u_name, u_shown, off);
+    if (placement(off)>=0 && u_run>=0) {
+        char text[64], err[128];
+        unsigned char entry[8];
+        snprintf(text,sizeof text,"jmps 0x%02X:0x%04X",8+(u_run>>16),u_run&65535);
+        int bytes=c166_assemble_one(text,off,0,NULL,NULL,0,entry,sizeof entry,err,sizeof err);
+        if (bytes!=4) cc_raise("cannot encode far entry jump");
+        fprintf(stdout,"entry %02X%02X%02X%02X\n",entry[0],entry[1],entry[2],entry[3]);
+    }
     if (u_run >= 0) fprintf(stdout, "run %X\n", u_run);
     if (!asm_lines) fprintf(stdout, "dpp %X %X %X %X\n", DPP[0], DPP[1], DPP[2], DPP[3]);
     fprintf(stdout, "nbytes %d\ncode ", len);
@@ -466,6 +498,10 @@ static void compile_c_in(const char *dir, int ver, int optional) {
                 unit_status("UNGUARDED", cc_errmsg, 0);
                 continue;
             }
+            if (placement(off)>=0) {
+                if (!emit_units || fr.fn[k].run>=0) cc_raise("--place requires a flash unit");
+                fr.fn[k].run=placement(off);
+            }
             shown_name(shown, sizeof shown, fr.fn[k].name, off, ver);
             u_shown = shown;
             CC_TRY(jf) {
@@ -488,7 +524,7 @@ static void compile_c_in(const char *dir, int ver, int optional) {
                 free(code);
                 continue;
             }
-            place_code(shown, off, code, len);
+            place_code(shown, placement(off)>=0 ? placement(off) : off, code, len);
             {
                 int pn = 0;
                 char **pl = cc_prepared_lines(&pn);

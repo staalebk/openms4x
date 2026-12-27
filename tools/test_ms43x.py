@@ -63,6 +63,36 @@ class Layout(unittest.TestCase):
             with self.assertRaises(ValueError):
                 x.checked('001', 'invalid', data, x.ms43_hashes.sha256(data))
 
+    def test_development(self):
+        from ms43x_dev import POOL, END, checksums, place_bodies
+        repo = Path(os.environ.get('MS43X_REPO', x.ROOT.parent / 'MS43X-Custom-Firmware'))
+        with self.assertRaises(ValueError):
+            place_bodies(bytes(END), [(POOL, END, 'F')], {POOL: b'xx'})
+        with self.assertRaises(ValueError):
+            place_bodies(b'\xff' * END, [(POOL, END, 'L')], {})
+        for v in x.VERSIONS:
+            tag = 'MS43X' + v
+            with self.subTest(version=v):
+                x.build(v, repo, development=True)
+                output = x.ROOT / 'images' / (tag + '-dev')
+                with (output / 'relocations.tsv').open() as stream:
+                    moves = list(csv.DictReader(stream, delimiter='\t'))
+                for name in json.loads((x.LAYOUT / f'{v}.json').read_text()):
+                    data = (output / (Path(name).stem + '-dev.bin')).read_bytes()
+                    self.assertEqual(len(data), x.IMAGE)
+                    self.assertEqual(checksums(data), data)
+                    previous = POOL
+                    for row in moves:
+                        addr, size = int(row['address'], 16), int(row['bytes'])
+                        self.assertGreaterEqual(addr, previous)
+                        self.assertGreater(size, 0)
+                        self.assertLessEqual(addr + size, END)
+                        ins = c166.decode(data, int(row['entry'], 16))
+                        self.assertEqual(ins.mn, 'jmps')
+                        self.assertEqual(ins.target(c166.PROFILES['ms43']), addr)
+                        self.assertNotEqual(data[addr:addr + size], b'\xff' * size)
+                        previous = addr + size
+
     def test_release(self):
         repo = Path(os.environ.get('MS43X_REPO', x.ROOT.parent / 'MS43X-Custom-Firmware'))
         for v in x.VERSIONS:

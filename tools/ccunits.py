@@ -78,6 +78,8 @@ def parse_units(text):
             cur['status'] = line[7:]
         elif line.startswith('err'):
             cur['err'] = line[4:] if line.startswith('err ') else ''
+        elif line.startswith('entry '):
+            cur['entry'] = bytes.fromhex(line[6:])
         elif line.startswith('code '):
             h = line[5:].strip()
             cur['code'] = bytes.fromhex(h) if h else b''
