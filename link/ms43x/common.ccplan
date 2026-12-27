@@ -25,3 +25,4 @@ f_2A3EC gap=2AF90:12n
 f_35C84 gap=36106:2n
 f_3BB62 keep-jumps shared-return cases=0,1
 f_433D8 guard-result
+f_10000 reload-byte

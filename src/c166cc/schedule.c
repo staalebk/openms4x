@@ -293,6 +293,10 @@ char **cc_schedule(const char *name, char **lines, int *size) {
             label(t[2])) bind(t,2,t->a,"rl4");
         if (has(opts,"alt-store") && eq(t->op,"movb") && t->b[0]=='#' &&
             eq(t[1].op,"movb") && eq(t[1].b,t->a)) bind(t,2,t->a,"rl5");
+        /* Widen the stored byte directly from memory at a former join. */
+        if (has(opts,"reload-byte") && eq(t->op,"movbz") && eq(t[-1].op,"movb") &&
+            !strncmp(t[-1].a,"[0x",3) && eq(t[-1].b,t->b) && !strncmp(t->b,"rl",2))
+            t->b=t[-1].a;
         /* Recover the reload at a former control-flow join. */
         if (has(opts,"reload-test") && eq(t->op,"cmp") && eq(t->b,"#0") &&
             eq(t[-1].op,"mov") && eq(t[-1].b,t->a) && !strncmp(t[-1].a,"[0x",3) &&

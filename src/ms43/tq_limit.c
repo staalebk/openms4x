@@ -11,6 +11,10 @@
 extern bit b_FD08_12, b_FD08_13, b_FD20_10, b_FD20_9;
 
 extern uint8 iga_asr; /* 430069: 0x40020 */
+#ifdef MS43X
+extern sint8 v_s8_40484;
+#define torque_ignition_blend v_s8_40484
+#endif
 extern uint8 iga_optm; /* 430069: 0x40025 */
 extern uint8 v_40021, v_40022;
 extern uint8 v_4042E;
@@ -164,11 +168,15 @@ void tq_limit_init_step(void) /* 430069: 0x10000 */
     tab_axis_x_u16(ldpm_n_4, n_engine);
     tab_axis_y_u16(ldpm_maf_iga_1, ram_maf_iga);
     v_40022 = tab_map_u8(ip_iga_optm_tco_2__n__maf);
+#ifdef MS43X
+    iga_optm = lerp_u8_q5(tab_map_u8(ip_iga_optm_tco_1__n__maf), v_40022, torque_ignition_blend);
+#else
     if (lv_ivvt_act) {
         iga_optm = lerp_u8_q5(tab_map_u8(ip_iga_optm_tco_1__n__maf), v_40022, v_s8_4020B);
     } else {
         iga_optm = tab_map_u8(ip_iga_optm_tco_1__n__maf);
     }
+#endif
     fac_iga_tqr = tab_curve_near_u16(T_402A, sub_u8_sat(iga_optm, iga_end_mw_knk));
 
     for (w9 = 0, w8 = 0; w9 < 6; w9++) {

@@ -1,11 +1,5 @@
 # MS43X  MS430069  bytes  original C object at start
-10288    1028C      18   f_10000
-102A2    102B8    2192   f_10000
-10B36    10B4C     984   f_10000
 127D8    erase       2   padding
-17626    17626       8   f_170A4
-17630    1763E    2302   f_170A4
-17F32    17F40    2362   f_170A4
 1886C    erase      14   padding
 25B9C    erase       4   padding
 271B2    271F4      66   f_27006

@@ -278,7 +278,11 @@ L_17572:
     temp_sub_fac_ti_dif_up_2 = mul_s16_shr8_sat((tab_map_u16(ip_temp_fac_ti_dif_up__n__fac_ti)) - 32768, temp_fac_maf_fac_ti_dif << 2);
     temp_sub_wall_fac_ti_dif_up_2 = mul_s16_shr8_sat((tab_map_u16(ip_temp_wall_fac_ti_dif_up__n__f)) - 32768, v_400A4 << 2);
     if (!sa_pump_relay_cmd) goto L_17674;
+#ifdef MS43X
+    tab_axis_x_u16(ldp_saf_kgh__temp_sap_up, 0);
+#else
     tab_axis_x_u16(ldp_saf_kgh__temp_sap_up, (b_FDC2_10 || !cfg_sa_diag_dis) ? 0 : saf_kgh);
+#endif
     tab_axis_y_u16(ldpm_maf_kgh_18, maf_kgh);
     temp_sub_sap_up = tab_map_u16(ip_temp_sap_up__saf_kgh__maf_kgh);
     temp_sub_wall_sap_up = tab_map_u16(ip_temp_wall_sap_up__saf_kgh__ma);
