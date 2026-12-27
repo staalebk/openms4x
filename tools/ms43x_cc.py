@@ -35,5 +35,5 @@ def compile_units(version, match=True):
             raise ValueError(f'duplicate or empty C unit at {addr:05X}')
         result[addr] = unit['code']
     add_stock_units(version, result, match)
-    ms43x_blocks.compile_blocks(version, result, match)
+    ms43x_blocks.compile_blocks(version, result)
     return result

@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int cc_match_registers, cc_ms43x, cc_ms43x_version;
+int cc_ms43x, cc_ms43x_version;
 extern int cc_variant_units(const char *, int, char **);
 extern void cc_place(const char *);
 extern void cc_match_plan(const char *);
@@ -16,7 +16,7 @@ extern void sym_print_binds(FILE *out);
 extern int cc_build_cdata(const char *dir);
 
 static void usage(void) {
-    fprintf(stderr, "usage: c166cc [--abi=ms43x] [--match-plan FILE] [--bind-headers DIR] [--place ENTRY:BODY] [opts] file.c [--func name] | c166cc [opts] --image out.bin [dir] | c166cc [opts] --units [dir] | c166cc --binds [dir] | c166cc --cdata dir | c166cc [--match-registers] --blocks\n");
+    fprintf(stderr, "usage: c166cc [--abi=ms43x] [--match-plan FILE] [--bind-headers DIR] [--place ENTRY:BODY] [opts] file.c [--func name] | c166cc [opts] --image out.bin [dir] | c166cc [opts] --units [dir] | c166cc --binds [dir] | c166cc --cdata dir | c166cc --blocks\n");
 }
 
 int main(int argc, char **argv) {
@@ -43,8 +43,6 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[a], "--match-plan") && a+1<argc) {
             if (!cc_ms43x) cc_raise("--match-plan requires --abi=ms43x");
             cc_match_plan(argv[++a]);
-        } else if (!strcmp(argv[a], "--match-registers")) {
-            cc_match_registers = 1;
         } else if (!strcmp(argv[a], "--blocks") && a == argc-1) {
             return cc_blocks();
         } else if (strcmp(argv[a], "--dpp") == 0 && a + 1 < argc) {

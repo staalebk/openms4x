@@ -48,7 +48,7 @@ def development_units(version, slots):
                 raise ValueError(f'variant exceeds its slot at {start:05X}')
             code = code.ljust(slots[start], b'\xff')
         units[start] = code
-    ms43x_blocks.compile_blocks(version, units, match=False)
+    ms43x_blocks.compile_blocks(version, units)
     return units, bodies, moves
 
 

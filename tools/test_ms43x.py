@@ -142,7 +142,7 @@ class Layout(unittest.TestCase):
                 x.checked('001', 'invalid', data, x.ms43_hashes.sha256(data))
 
     def test_without_matching_hints(self):
-        # A developer may delete the plans and register preference entirely.
+        # A developer may delete the plans entirely.
         from unittest.mock import patch
         import shutil
         import ms43x_cc as cc
@@ -150,10 +150,11 @@ class Layout(unittest.TestCase):
             root = Path(tmp)
             src = root / 'src/ms43x'
             shutil.copytree(x.ROOT / 'src/ms43x', src)
-            logger = src / 'shared/logger.h'
-            logger.write_text(logger.read_text().replace('    prefer_next(4);\n', ''))
             for v in x.VERSIONS:
                 normal = x.compile_units(v, match=False)
+                entry = 0x4467E if v == '001' else 0x44686
+                self.assertEqual(len(normal[entry]), 610 if v == '001' else 630)
+                self.assertFalse(any('prefer_next' in file.read_text() for file in src.rglob('*.h')))
                 with patch.object(cc, 'ROOT', root), patch.object(blocks, 'ROOT', src / 'blocks'):
                     self.assertEqual(x.compile_units(v, match=False), normal)
 

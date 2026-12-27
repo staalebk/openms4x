@@ -9,28 +9,7 @@
 
 extern Node *cc_parse_string(const char *, const char *);
 static Strs code;
-static Map types, locals;
-static int cursor, busy, automatic;
-extern int cc_match_registers;
-
-/* With no compatibility hints the lowest free temporary wins. A binding
- * ends at the closing brace, including the low byte and all bit aliases. */
-static int scratch(int narrow) {
-    int last = narrow ? 7 : 9;
-    if (!cc_match_registers) cursor = 4;
-    for (int i = 4; i <= last; i++) {
-        if (cursor > last) cursor = 4;
-        int r = cursor++;
-        if (!(busy & (1 << r))) return r;
-    }
-    cc_raise("no free scratch register");
-    return -1;
-}
-
-static int local(Node *n) {
-    return nk(n, NK_StructRef) && nk(n->name_n,NK_ID) ?
-        map_int(&locals,n->name_n->name,-1) : -1;
-}
+static Map types;
 static const char *zero_of;
 static const char *entry;
 #define eq(a,b) (strcmp((a),(b)) == 0)
@@ -75,13 +54,10 @@ static const char *far_target(Node *n) {
 }
 
 static int byte(Node *n) {
-    if (local(n)>=0) return eq(id(n->field),"low");
     return call(n, "MEM8") || (nk(n, NK_ID) && !strncmp(n->name, "rl", 2));
 }
 
 static const char *operand(Node *n) {
-    int r = local(n);
-    if (r>=0) return cc_strf("r%s%d", byte(n) ? "l" : "", r);
     if (nk(n, NK_ID)) return id(n);
     if (nk(n, NK_Constant)) return cc_strf("#%s", literal(n));
     /* Split constant far pointers before narrowing the result to a word. */
@@ -106,11 +82,6 @@ static const char *field(Node *n) {
     }
     if (nk(n, NK_StructRef)) {
         const char *p = id(n->name_n), *b = id(n->field);
-        if (local(n)>=0) {
-            if (b[0] == 'b') return cc_strf("r%d.%s",local(n),b+1);
-            if (eq(b,"word") || eq(b,"low")) return NULL;
-            cc_raise("invalid register field");
-        }
         const char *port = eq(p,"port7") ? "P7" : eq(p,"port8") ? "P8" : eq(p,"cc6ic") ? "CC6IC" : NULL;
         if (!port || b[0] != 'b') cc_raise("invalid peripheral field");
         return cc_strf("%s.%s", port, b+1);
@@ -232,14 +203,7 @@ static void assign(Node *n) {
         return;
     }
     const char *dst = operand(a);
-    if (automatic && eq(n->op,"=") && (call(a,"MEM8") || call(a,"MEM16")) && local(b)<0) {
-        int shift = binary(b,">>");
-        int r = scratch(byte(a));
-        Node *input = shift ? b->left : b;
-        load(cc_strf("r%s%d", !shift && byte(a) ? "l" : "", r),input,!shift && byte(a));
-        if (shift) emit("shr r%d, %s", r, operand(b->right));
-        emit("mov%s %s, r%s%d",byte(a)?"b":"",dst,byte(a)?"l":"",r);
-    } else if (!eq(n->op, "=")) {
+    if (!eq(n->op, "=")) {
         emit("%s%s %s, %s", lookup(n->op, update), byte(a) ? "b" : "", dst, operand(b));
     } else if (call(b,"restore")) {
         args(b,0);
@@ -273,11 +237,7 @@ static void assign(Node *n) {
 }
 
 static void intrinsic(Node *n) {
-    if (call(n,"prefer_next")) {
-        int reg = number(args(n,1));
-        if (!automatic || reg < 4 || reg > 9) cc_raise("invalid scratch preference");
-        if (cc_match_registers) cursor = reg;
-    } else if (call(n,"invoke")) invoke(n);
+    if (call(n,"invoke")) invoke(n);
     else if (call(n,"call")) emit("calls %s", far_target(args(n,1)));
     else if (call(n,"idle_slots")) {
         unsigned count = number(args(n,1));
@@ -311,22 +271,9 @@ static void statement(Node *n) {
     zero_of = NULL;
     switch (n->kind) {
     case NK_Label: emit("%s:", n->name); statement(n->stmt); break;
-    case NK_Compound: {
-        int saved = busy;
+    case NK_Compound:
         for (Node *p=n->block; p; p=p->next) statement(p);
-        for (Node *p=n->block; p; p=p->next)
-            if (nk(p,NK_Decl)) map_del(&locals,p->name);
-        busy = saved;
         break;
-    }
-    case NK_Decl: {
-        if (!automatic || n->init || !n->name || map_has(&locals,n->name))
-            cc_raise("expected a fresh register local");
-        int r = scratch(0);
-        map_put_int(&locals,n->name,r);
-        busy |= 1 << r;
-        break;
-    }
     case NK_Goto: case NK_Return: branch(NULL,n); break;
     case NK_FuncCall: intrinsic(n); break;
     case NK_Assignment: assign(n); break;
@@ -341,10 +288,6 @@ static void compile(Node *fn) {
     if (!suffix || strncmp(suffix,"_0x",3)) cc_raise("expected BLOCK entry");
     long addr = strtol(suffix+1,&end,0);
     if (*end || addr < 0 || addr >= 0x70000 || (addr & 1)) cc_raise("invalid entry");
-    map_init(&locals);
-    busy = 0;
-    cursor = 4;
-    automatic = !strncmp(entry,"routine_",8);
     strs_init(&code);
     statement(fn->body);
     size_t size = 1;

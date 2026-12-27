@@ -615,6 +615,7 @@ FileResult cc_compile_file(const char *path, const char *only) {
                 if (pass) copy_set(&g->lbr_labs, &lbr_hit);
                 CC_TRY(jf2) {
                     lines = cc_ms43x ? cc_leaf_intrinsic(g, fd, &nlines) : NULL;
+                    if (!lines && cc_ms43x && !cc_ms43x_version) lines = cc_pack_leaf(g, fd, &nlines);
                     if (!lines) lines = g_function(g, fd, &nlines);
                 } CC_CATCH(jf2) {
                     raised = 1;

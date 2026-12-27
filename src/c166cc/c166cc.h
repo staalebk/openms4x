@@ -259,6 +259,7 @@ typedef struct AddrImm {
 /* has_flags/flags_reg is the register that set the condition codes.
    fn_far is the function's call distance. Bitmasks cover r0..r15. */
 typedef struct Gen Gen;
+char **cc_pack_leaf(Gen *g, Node *fd, int *count);
 char **cc_leaf_intrinsic(Gen *g, Node *fd, int *count);
 struct Gen {
     Map *typedefs;

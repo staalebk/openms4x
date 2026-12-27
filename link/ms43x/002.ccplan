@@ -11,3 +11,4 @@ f_5D8D4 reload-test
 
 f_201AC gap=2023E:22
 f_5DD0E bit-limit=230 gap=5DDC0:10,5DEB0:10
+f_44686 rotate-at=0xF78C

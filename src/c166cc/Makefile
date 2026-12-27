@@ -5,7 +5,7 @@ CPPFLAGS += -I.
 
 .PHONY: all check clean
 
-CC_OBJS = schedule.o intrinsic.o blocks.o flags.o util.o type.o parse.o sym.o ver.o peep.o asmtext.o long.o struct.o gen.o expr.o asg.o cond.o stmt.o driver.o image.o main.o
+CC_OBJS = schedule.o pack.o intrinsic.o blocks.o flags.o util.o type.o parse.o sym.o ver.o peep.o asmtext.o long.o struct.o gen.o expr.o asg.o cond.o stmt.o driver.o image.o main.o
 
 all: c166cc
 
