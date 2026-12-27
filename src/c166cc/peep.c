@@ -279,13 +279,20 @@ static void share_tails(Lines *l) {
 char **cc_peephole(char **lines, int *n, int org) {
     int local_returns = cc_match_option(org, "local-returns");
     int keep_return = cc_match_option(org, "shared-return");
+    int keep_jumps = cc_match_option(org, "keep-jumps");
 
     Lines L;
     int guard = 0;
     lines_copy(&L, lines, *n);
     scoped_markers(&L);
     extern int cc_ms43x_version;
-    if (cc_ms43x_version) share_tails(&L);
+    if (cc_ms43x_version) {
+        extern int cc_ms43x;
+        /* Keep nearby returns in development builds so a short bit test
+         * need not expand into a jump to a distant epilogue. */
+        if (!cc_ms43x) local_returns = 1;
+        share_tails(&L);
+    }
     for (;;) {
         int changed = 0, i;
         if (++guard > 5000) {
@@ -326,7 +333,7 @@ char **cc_peephole(char **lines, int *n, int org) {
             if (F.BITTHR && parse_br(t, kind, op, lab)) {
                 int bitjump = !strcmp(kind, "jb") || !strcmp(kind, "jnb") ||
                               (!strcmp(kind, "jmpr") && !strncmp(op, "cc_", 3));
-                if (bitjump) {
+                if (bitjump && !keep_jumps) {
                     char pv[512], pk[8], pop[64], plab[64];
                     const char *nxts;
                     char nb[512];
@@ -422,7 +429,7 @@ char **cc_peephole(char **lines, int *n, int org) {
                         break;
                     }
                 }
-                if (bitjump) {
+                if (bitjump && !keep_jumps) {
                     char k2[8], op2[64], lab2[64];
                     if (parse_br(nb, k2, op2, lab2) && !strcmp(k2, "jmpr") && !strcmp(op2, "cc_UC")) {
                         int suppress = F.KNOTHR && !strcmp(kind, "jmpr") && !strcmp(op, "cc_UC") &&

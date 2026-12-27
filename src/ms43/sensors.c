@@ -640,17 +640,49 @@ void eng_load_calc(void) /* 430069: 0x3B4B2; name inferred */
     eng_load = mul_u16_q15_sat(div_frac_u16_sat(maf_flow, n_engine), 0x8000);
 }
 
+#ifdef MS43X
+extern const uint8 c_conf_load; /* 430069: 0x70DF3 */
+extern const uint16 c_map_max_diag; /* 430069: 0x70DF4 */
+extern const uint16 c_map_min_diag; /* 430069: 0x70DF6 */
+extern uint16 pressure_sample; /* 430069: 0xE312 */
+extern uint16 map_adc; /* 430069: 0xE530 */
+#endif
+
+#define LOAD_DIAG_ENABLED (flag_igk_on && !opst_stop && !opst_start && \
+    ((n_32 < c_n_min_maf_diag && isapwm_cor_isa > c_isapwm_maf_min_isa_diag && !flt_vanos_any) || thr > c_thr_min_maf_diag))
+
 void maf_diag(void) /* 430069: 0x3B518 */
 {
-    v_40408 = (uint8)(ADC_BYTE(x_E51E));
-    if (flag_igk_on && !opst_stop && !opst_start &&
-            ((n_32 < c_n_min_maf_diag && isapwm_cor_isa > c_isapwm_maf_min_isa_diag && !flt_vanos_any) || thr > c_thr_min_maf_diag)) {
+#ifdef MS43X
+    /* The pressure and air mass paths share the filter state and fault record. */
+    switch (c_conf_load) {
+    case 0:
+        v_40408 = (uint8)ADC_BYTE(map_adc);
+        if (LOAD_DIAG_ENABLED) {
+            tab_axis_x_u8_idx(ldp_n_32__crlc_maf_diag, n_32);
+            maf_kgh_diag = lerp_u16(maf_kgh_diag, pressure_sample, (uint16)tab_curve_u8_idx(id_crlc_maf_diag__n) << 8);
+            if (maf_kgh_diag < c_map_min_diag)
+                fmon_fault_type = 2;
+            else if (maf_kgh_diag > c_map_max_diag)
+                fmon_fault_type = 1;
+            goto report;
+        }
+        /* Fall through when diagnostics are inhibited. */
+    default:
+        break;
+    case 1:
+#endif
+    v_40408 = (uint8)ADC_BYTE(x_E51E);
+    if (LOAD_DIAG_ENABLED) {
         tab_axis_x_u8_idx(ldp_n_32__crlc_maf_diag, n_32);
         maf_kgh_diag = lerp_u16(maf_kgh_diag, maf_flow, (uint16)tab_curve_u8_idx(id_crlc_maf_diag__n) << 8);
         if (maf_kgh_diag < c_maf_min_diag)
             fmon_fault_type = 2;
         else if (maf_kgh_diag > c_maf_max_diag)
             fmon_fault_type = 1;
+#ifdef MS43X
+report:
+#endif
         if (flag_igk_on) {
             fmon_report_tstinit(FMON_REC(FLT_000), c_6D08E, c_abc_inc_maf, c_abc_max_maf);
             b_FDB2_0 = fmon_fault_active;
@@ -662,7 +694,12 @@ void maf_diag(void) /* 430069: 0x3B518 */
         }
         FLT_CLR(fault_bits_1, FLT_000);
     }
+#ifdef MS43X
+    }
+#endif
 }
+
+#undef LOAD_DIAG_ENABLED
 
 void rough_road_detect(void) /* 430069: 0x3DD88; name inferred */
 {

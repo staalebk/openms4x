@@ -23,3 +23,4 @@ f_27F06 gap=28084:30
 f_28618 gap=288AA:154,28C72:54,28FDE:52 wide-return
 f_2A3EC gap=2AF90:12n
 f_35C84 gap=36106:2n
+f_3BB62 keep-jumps shared-return cases=0,1

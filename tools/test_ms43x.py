@@ -252,6 +252,8 @@ class Layout(unittest.TestCase):
             self.assertEqual(len(release[0x35C84]), 3414)
             self.assertEqual(len(development[0x35C84]), 3412)
             self.assertNotIn(0x360EA, release)
+            self.assertEqual(len(release[0x3BB62]), 348)
+            self.assertNotIn(0x3BBCE, release)
             self.assertEqual(len(release[0x6C8B0]), 12)
             self.assertEqual(len(release[0x6C6F0]), 16)
             # In both published images selector 6 goes to the gear-1 arm
