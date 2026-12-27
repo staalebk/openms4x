@@ -91,6 +91,23 @@ def statement(line):
                'interrupt_return()': 'reti'}
     if line in special:
         return [special[line]]
+    # Both lookups use the axes set by the enclosing function. Evaluate
+    # the second argument first and preserve its byte across the next call.
+    if m := re.fullmatch(r'rl4 = interpolate\((\w+), (.+), \(s8\)(MEM8\(\w+\))\)', line):
+        target, args, factor = m.groups()
+        lookup = r'lookup8\((\w+), (\w+), (\w+)\)'
+        if pair := re.fullmatch(lookup + ', ' + lookup, args):
+            def evaluate(fn, offset, page):
+                return statement(f'invoke({fn}, {offset}, {page});')
+            x, y, z, u, v, w = pair.groups()
+            lines = evaluate(u, v, w) + ['movbz r4, rl4', 'mov [-r0], r4']
+            lines += evaluate(x, y, z) + ['movbz r12, rl4']
+            second = 'mov r13, [r0+]'
+        else:
+            a, b = args.split(', ')
+            lines = ['movbz r12, ' + operand(a)]
+            second = 'movbz r13, ' + operand(b)
+        return lines + ['movbs r14, ' + operand(factor), second, 'calls ' + far(int(target, 16))]
     if m := re.fullmatch(r'invoke\((0x\w+), (.+)\)', line):
         args = m[2].split(', ')
         if not 2 <= len(args) <= 4:
