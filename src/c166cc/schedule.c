@@ -341,3 +341,49 @@ char **cc_schedule(const char *name, char **lines, int *size) {
     *size=out.n;
     return out.s;
 }
+
+/* The MS43X compare handlers have a private two-word register bank.
+ * R0 is scratch and R1 is static across interrupts. There is no stack
+ * pointer in this bank, and even R2 may belong to a different handler. */
+char **cc_private_pair(Gen *g, Node *fd, int *size) {
+    const char *word[2] = {NULL, NULL};
+    for (Node *d=fd->body->block; nk(d,NK_Decl); d=d->next) {
+        int persistent = d->nstorage == 1 && eq(d->storage[0],"static");
+        Var *v = map_get(&g->vars, d->name);
+        if (!v || !v->has_reg || !v->ty || v->ty->size != 2 || d->init || word[persistent])
+            cc_raise("expected one scratch and one persistent interrupt word");
+        word[persistent] = cc_strf("r%d",v->reg);
+    }
+    if (!word[0] || !word[1]) cc_raise("incomplete private interrupt bank");
+    Ins *p=cc_alloc((g->nout+2)*sizeof *p);
+    int n=0;
+    for (int i=0;i<g->nout;i++) {
+        Ins t=parse(g->out[i]);
+        if (*t.op) p[n++]=t;
+    }
+    p[n]=p[n+1]=none;
+    bind(p,n,word[0],"r0");
+    bind(p,n,word[1],"r1");
+    Strs out={0};
+    for (int i=0;i<n;i++) {
+        Ins *t=p+i;
+        /* A = B - A, with no third register available. */
+        if (eq(t->op,"mov") && eq(t->a,"r4") && eq(t[1].op,"sub") &&
+            eq(t[1].a,"r4") && is(t[2],"mov",t[1].b,"r4") &&
+            (eq(t[1].b,"r0") || eq(t[1].b,"r1")) &&
+            (t->b[0]=='#' || !strncmp(t->b,"[0x",3))) {
+            write_ins(&out,ins("neg",t[1].b,""));
+            write_ins(&out,ins("add",t[1].b,t->b));
+            i+=2;
+            continue;
+        }
+        for (int j=0;j<2;j++) {
+            const char *s=j ? t->b : t->a;
+            if ((*s=='r' && !eq(s,"r0") && !eq(s,"r1")) || strstr(s,"[r") || strstr(s,"[-r"))
+                cc_raise("operand outside private interrupt bank: %s",s);
+        }
+        write_ins(&out,*t);
+    }
+    *size=out.n;
+    return out.s;
+}

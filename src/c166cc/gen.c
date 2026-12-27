@@ -1579,7 +1579,7 @@ static void epilogue(Gen *g) {
     }
     if (g->isr) {
         if (g->isr_md) { g_emit(g, "pop MDH"); g_emit(g, "pop MDL"); }
-        if (strcmp(g->isr, "nobank") != 0) { g_emit(g, "pop DPP2"); g_emit(g, "pop DPP0"); }
+        if (!g->private_pair && strcmp(g->isr, "nobank") != 0) { g_emit(g, "pop DPP2"); g_emit(g, "pop DPP0"); }
         if (g->isr_md) g_emit(g, "pop MDC");
         if (strcmp(g->isr, "nobank") != 0) g_emit(g, "pop CP");
         /* Boot-sector (near) ISRs restore the PSW interrupt level before RETI;
@@ -2275,7 +2275,9 @@ char **g_function(Gen *g, Node *fd, int *nlines) {
             snprintf(up, sizeof up, "%s", g->isr);
             for (k = 0; up[k]; k++) up[k] = (char)toupper((unsigned char)up[k]);
             if (strcmp(g->isr, "nobank") != 0) {
-                g_emitf(g, "mov [0x%s], r0", up);
+                extern int cc_ms43x, cc_ms43x_version;
+                g->private_pair = cc_ms43x && !cc_ms43x_version;
+                if (!g->private_pair) g_emitf(g, "mov [0x%s], r0", up);
                 g_emitf(g, "scxt CP, #0x%s", up);
             }
             {
@@ -2306,7 +2308,9 @@ char **g_function(Gen *g, Node *fd, int *nlines) {
                 }
             }
             if (g->isr_md) g_emit(g, "scxt MDC, #0x0000");
-            if (strcmp(g->isr, "nobank") != 0) {
+            if (g->private_pair && (g->isr_md || g->nsaved || g->has_calls))
+                cc_raise("private interrupt bank requires a leaf without stack or multiply state");
+            if (!g->private_pair && strcmp(g->isr, "nobank") != 0) {
                 g_emit(g, "push DPP0"); g_emitf(g, "mov DPP0, #0x%04X", DPP[0] & 0xFFFF);
                 g_emit(g, "push DPP2"); g_emitf(g, "mov DPP2, #0x%04X", DPP[2] & 0xFFFF);
             }
@@ -2467,6 +2471,10 @@ char **g_function(Gen *g, Node *fd, int *nlines) {
               (F.NOEPI && (starts(lstrip(g->out[li]), "jmpa cc_UC") || starts(lstrip(g->out[li]), "jmpr cc_UC")))))) {
             epilogue(g);
         }
+    }
+    if (g->private_pair) {
+        extern char **cc_private_pair(Gen *, Node *, int *);
+        return cc_private_pair(g, fd, nlines);
     }
     if (nlines) *nlines = g->nout;
     return g->out;

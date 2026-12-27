@@ -300,6 +300,14 @@ class Layout(unittest.TestCase):
 
     def test_distinct_versions(self):
         first, second = (x.compile_units(v) for v in x.VERSIONS)
+        self.assertEqual(first[0x5F7F6], second[0x5F7F6])
+        self.assertNotEqual(first[0x5F842], second[0x5F842])
+        for units in (first, second):
+            for entry in (0x5F7F6, 0x5F842):
+                code = units[entry]
+                self.assertEqual(len(code), 76)
+                self.assertEqual(c166.decode(code, 0).mn, 'scxt')
+                self.assertEqual(c166.decode(code, 74).mn, 'reti')
         self.assertEqual(first[0x1F41A], second[0x1F41A])
         self.assertNotEqual(first[0x2A3A8], second[0x2A3A8])
         for addr in (0x3FCCC, 0x3FCF2, 0x3FD44, 0x3FDA4):
