@@ -2657,8 +2657,8 @@ void lam_bank_diag_pass(void) /* 430069: 0x36E88; name inferred */
 						switch (i) {
 						case 0: if (!b_FD78_0) w_40DD4 = x_E522 & 0x03FF; break;
 						case 1: if (!b_FD78_2) w_40F42 = x_E524 & 0x03FF; break;
-						case 2: if (!b_FD78_1) w_40DD6 = x_E52E & 0x03FF; break;
-						case 3: if (!b_FD78_3) w_40F44 = x_E52C & 0x03FF; break;
+						case 2: if (!b_FD78_1) w_40DD6 = adc_v_ls_down_1 & 0x03FF; break;
+						case 3: if (!b_FD78_3) w_40F44 = adc_v_ls_down_2 & 0x03FF; break;
 						}
 						*c_6CB1C[i].p18 = absdiff_u16(*c_6CB1C[i].p8, *c_6CB1C[i].p14);
 						if (*c_6CB1C[i].p18 < *c_6CB1C[i].p1A) {

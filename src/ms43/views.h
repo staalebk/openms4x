@@ -281,4 +281,11 @@
 #define nl_2_lo_u8                                 x_u8_E300
 #define mis_a_window_limits                        x_u8_arr_E1E4
 #define mis_b_window_limits                        x_u8_arr_E1E8
+
+/* High bytes transmitted by the diagnostic and MS43X loggers. */
+#define pvs_av_hi                                  x_E0FF
+#define tps_av_hi                                  x_E15F
+#define isapwm_is_hi                               v_40889
+#define isapwm_cor_isa_hi                          v_40863
+#define amb_press_hi                               v_404C9
 #endif

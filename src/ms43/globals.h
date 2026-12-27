@@ -1316,8 +1316,8 @@ extern uint16 ram_td; /* 430069: 0xE4B8 */
 extern uint16 td_mpl; /* 430069: 0xE4BC */
 extern uint16 x_E4B6, x_E4BA, x_E51A, x_E520, x_E522, x_E524, x_E526;
 extern uint16 x_E52A;
-extern uint16 x_E52C;
-extern uint16 x_E52E;
+extern uint16 adc_v_ls_down_2; /* 430069: 0xE52C */
+extern uint16 adc_v_ls_down_1; /* 430069: 0xE52E */
 extern uint16 x_E532;
 extern uint16 x_E534;
 extern uint16 x_E536;

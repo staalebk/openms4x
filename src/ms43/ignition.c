@@ -1596,9 +1596,9 @@ void iga_corr_curve_update(void) /* 430069: 0x5DA6A; name inferred */
 	}
 	if (vanos_ex_timer_done) {
 		t = scale_centered_u8(scale_centered_u8(scale_centered_u8(
-			tab_dmap_bb_u8(DTAB_61C4, n_32, x_E0FF),
+			tab_dmap_bb_u8(DTAB_61C4, n_32, pvs_av_hi),
 			(uint16)tab_dcurve_w_u8_idx(DTAB_61BC, km_ctr)), x_E38F), ov_fac_iga_ch_2_is);
-		if (!opst_part_load || (t > iga_ch_2 && v_4049E <= x_E0FF))
+		if (!opst_part_load || (t > iga_ch_2 && v_4049E <= pvs_av_hi))
 			iga_ch_2 = t;
 		if (iga_ch_2 < 0x80)
 			lv_ch_2_iga = 1;
@@ -1607,7 +1607,7 @@ void iga_corr_curve_update(void) /* 430069: 0x5DA6A; name inferred */
 		if (!b_FD52_10 && iga_ch_2 == 0x80)
 			vanos_ex_timer_done = 0;
 	}
-	v_4049E = x_E0FF;
+	v_4049E = pvs_av_hi;
 	if (flag_iga_overrun_act && !iga_lgrd_ramp_dir && !iga_lgrd_ramp_done) {
 		tab_axis_x_u8(ldp_n_32__iga_ch_is, n_32);
 		x_u8_E382 = 0;

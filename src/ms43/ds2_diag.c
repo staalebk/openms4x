@@ -973,9 +973,9 @@ void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
         DS2_REPLY.data[0] = x_E0E5;
         DS2_REPLY.data[1] = n_engine_u8;
         DS2_REPLY.data[2] = vs;
-        DS2_REPLY.data[3] = x_E0FF;
+        DS2_REPLY.data[3] = pvs_av_hi;
         DS2_REPLY.data[4] = pvs_av_u8;
-        DS2_REPLY.data[5] = x_E15F;
+        DS2_REPLY.data[5] = tps_av_hi;
         DS2_REPLY.data[6] = tps_av_u8;
         DS2_REPLY.data[7] = x_E32F;
         DS2_REPLY.data[8] = maf_flow_u8;
@@ -1016,9 +1016,9 @@ void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
         DS2_REPLY.data[13] = iga_cyl_1;
         DS2_REPLY.data[14] = v_40DAB;
         DS2_REPLY.data[15] = ti_bank_1_u8;
-        DS2_REPLY.data[16] = v_40889;
+        DS2_REPLY.data[16] = isapwm_is_hi;
         DS2_REPLY.data[17] = isapwm_is_lo_u8;
-        DS2_REPLY.data[18] = v_40863;
+        DS2_REPLY.data[18] = isapwm_cor_isa_hi;
         DS2_REPLY.data[19] = isapwm_cor_isa_u8;
         DS2_REPLY.data[20] = BANK_A(0).cam_av;
         DS2_REPLY.data[21] = BANK_A(1).cam_av;
@@ -1039,7 +1039,7 @@ void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
         DS2_REPLY.data[36] = nl_5_lo_u8;
         DS2_REPLY.data[37] = ecfpwm_igk_off;
         if (!lv_err_amp) {
-            DS2_REPLY.data[38] = v_404C9;
+            DS2_REPLY.data[38] = amb_press_hi;
             DS2_REPLY.data[39] = amb_press_u8;
         } else {
             LOOKUP_404D0(lsh_diag_res_tmp, amb_press_adc);

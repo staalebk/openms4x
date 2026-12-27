@@ -758,7 +758,7 @@ void lam_adc_channels_sample(void) /* 430069: 0x5937A */
             BANK_B(0).vls_raw = t;
         t = BANK_B(0).vls_down_prev_diag;
         if (!b_FD78_1)
-            t = ADC_VALUE(x_E52E);
+            t = ADC_VALUE(adc_v_ls_down_1);
         if (t > U8_MAX)
             BANK_B(0).vls_down_prev_diag = 0xFF;
         else
@@ -772,7 +772,7 @@ void lam_adc_channels_sample(void) /* 430069: 0x5937A */
             BANK_B(1).vls_raw = t;
         t = BANK_B(1).vls_down_prev_diag;
         if (!b_FD78_3)
-            t = ADC_VALUE(x_E52C);
+            t = ADC_VALUE(adc_v_ls_down_2);
         if (t > U8_MAX)
             BANK_B(1).vls_down_prev_diag = 0xFF;
         else
