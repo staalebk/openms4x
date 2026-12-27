@@ -23,7 +23,14 @@ The address on the original function still identifies its stock definition.
 | DS2 log request | `ds2_diag.c` | `ds2_read_values`, case `0xB0` |
 | CAN status bytes | `can_rx_service.c` | `can_rx_service_poll` |
 | Operating modes | `opstate.c` | `opstate_mode_update` |
-| Power-up sequence | `sys_init.c` | `sys_powerup_state_init` |
+| Power-up sequence | `sys_init.c` | `sys_powerup_state_init`, `sys_prog_startup_main` |
+| Foreground dispatch | `main_loop.c` | `task_dispatcher_loop` |
+| Map rotation and warm-up | `scheduler.c` | `map_sched_rr` |
+| MAP and MAF diagnostics | `sensors.c` | `maf_diag` |
+| Knock flags | `ignition.c` | `ign_angle_main_calc` |
+| Optimal ignition blend | `tq_limit.c` | `tq_limit_init_step` |
+| Secondary-air axis | `tabcalc.c` | `tabcalc_load_torque_step` |
+| Full-load enrichment and AC | `opstate.c` | `opstate_full_load_and_ac_step` |
 
 For example, the check formerly emitted at `0x2BEC8` is part of
 `fmon_misfire_cyl_check` at `0x2BE92`. Search for `ms43x_ignition_cut`
@@ -67,12 +74,36 @@ far pointers against both release definitions.
 
 ### Fixed entries
 
-The remaining fixed fragments are grouped by function name under
-`src/ms43x/blocks/{common,001,002}`. For example, searching for
-`map_sched_rr` finds the stock scheduler and its shared and version-specific
-fragments. Check both `common` and the selected release. The load model
-also calls the separate `calculate_airflow` routine. Standalone MS43X code
-such as the boost controller lives under `src/ms43x`.
+The five-way `map_sched_rr` switch generates its own dispatch table at
+`0x6CEE2`. The two releases have different code sizes and destinations.
+In `opstate_full_load_and_ac_step`, X001 compares the IVVT and AC thresholds
+against the high byte of load. X002 uses throttle position. Both replace
+the stock state switch with a blended fuel target. The alternative rev
+limiter lives in `src/ms43x/shared/limiter.h`. Each release supplies its
+own calibration address.
+
+The remaining 24 `BLOCK` definitions cover the following paths.
+
+| Area | Definitions | What still ties the code to the layout |
+|---|---:|---|
+| Load model and calculated airflow | 16 | Two routines share register values and reuse portions of the original load function. |
+| 100 ms engine task | 4 | Three shared entries and one relocated call in X002. Two branches skip instructions in the stock sequence. |
+| Compare interrupts | 2 | Each handler switches to a private register bank and retains the pulse width in R1 between edges. |
+| Former startup entries | 2 | Separate far returns at adjacent addresses. |
+
+Look in `src/ms43x/blocks/common` and the version directories for the
+fragments. The second compare handler is in `src/ms43x/shared/compare29.h`.
+The logger uses a separate `ROUTINE` in `src/ms43x/shared/logger.h`.
+
+#### 100 ms engine task
+
+In both published images the overrun fuel-cut branch at `0x588EE` lands
+at `0x58918`. It skips the load of `maf_int_down_puc` into R12 at
+`0x58914`, so the addition uses the value already in R12. On the other
+path, a result at or below the post-cut limit branches from `0x58908`
+to `0x58938`, skipping `amb_press_sensor_update` at `0x58934`. The
+clamped path jumps to the call. The intent of these two differences is
+unknown. Tests check both destinations in release and development images.
 
 ## Build
 
@@ -127,7 +158,7 @@ also leaves these outputs unchanged.
   and emits a four-byte far jump at the public entry. The original caller's
   return address remains on the stack. The reserved pool is
   `0x2E000..0x2EFFF`. The linker checks that it is erased and fails on
-  overflow. The unmodified sources move nine X001 and eight X002 functions.
+  overflow. The unmodified sources move ten X001 and nine X002 functions.
 * A fixed-entry fragment can have incoming branches inside it, live flags,
   a private register bank or a stack frame owned by its caller. Its footprint
   and those register contracts still apply in development mode. A change
@@ -175,8 +206,8 @@ The local stock extraction directories are left alone.
 
 | Release | Stock C bytes | MS43X C bytes | Erased bytes | Local program bytes | Calibration and tail |
 |---|---:|---:|---:|---:|---:|
-| MS43X001 | 274,988 | 44,240 | 77,179 | 62,345 | 65,536 |
-| MS43X002 | 259,454 | 47,754 | 88,593 | 62,951 | 65,536 |
+| MS43X001 | 255,962 | 63,348 | 77,107 | 62,335 | 65,536 |
+| MS43X002 | 238,686 | 68,646 | 88,479 | 62,941 | 65,536 |
 
 The MS43X column includes entire functions compiled with the variant
 enabled, their generated switch tables and any embedded matching padding.
@@ -185,8 +216,8 @@ function from the stock column. The columns measure layout ownership.
 
 `remaining.tsv` classifies each original C function by the producers now
 occupying its address range. X001 has 1,120 ranges entirely backed by stock
-C, 12 partially backed by stock C and 93 with no stock C left. X002 has
-1,043, 15 and 167 respectively. These are counts of original intervals,
+C, 5 partially backed by stock C and 100 with no stock C left. X002 has
+1,043, 5 and 177 respectively. These are counts of original intervals,
 since the releases move functions and introduce new entry points. Both
 versions have zero locally extracted bytes inside original C code ranges.
 `local.tsv` identifies the original flash offset, length, compact file
@@ -199,13 +230,16 @@ offset and previous owner of every remaining locally extracted slice.
   binds a call to an entry supplied elsewhere. The compiler gets all
   bindings together so relocated calls and switch destinations are
   calculated in the same build. Each selected function is emitted whole.
-  X001 uses 47 original-tree functions and X002 uses 54.
+  X001 uses 55 original-tree functions and X002 uses 65.
 * Keep register, branch and layout preferences in the optional `.ccplan`
   files. `cases=` lists priority tests for a sparse switch. `gap=` lists
   hex addresses and decimal byte lengths of unreachable padding, with
   an optional `n` for NOPs. The assembler verifies a non-fallthrough
   boundary before inserting padding and resolves labels afterward.
-  The development path ignores all these preferences.
+  A gap after the final far return reserves erased space in the same
+  slot. The full-load function uses 606 bytes followed by 72 erased bytes.
+  The development path ignores these preferences and can use that space
+  for local register saves and restores.
 
 * `src/ms43x/common`, `001`, `002` and `shared` contain the complete C
   functions and shared definitions. They include torque modes, the boost
@@ -213,9 +247,8 @@ offset and previous owner of every remaining locally extracted slice.
   configuration, flex-fuel diagnostics, the extended logger and the X002
   warm-up corrections. The Python driver requests object bytes from
   c166cc. It does not rewrite the compiler's instruction stream.
-* `src/ms43x/blocks` still has 55 fixed entries for X001 and 70 for
-  X002. They include the split airflow model, full-load enrichment,
-  scheduler and interrupt code. Some depend on registers, flags or
+* The fixed-entry compiler emits 24 entries for X001 and 25 for X002,
+  including one logger per release. Some depend on registers, flags or
   the caller's stack at the entry point. `BLOCK` binds an entry to its flash offset. A closing
   brace falls through into adjacent code. An explicit return exits the
   current far call. A resume operation transfers to another fixed address
@@ -231,9 +264,9 @@ offset and previous owner of every remaining locally extracted slice.
   and original owner at the start of each reused sequence. The stock
   addresses and destinations are hexadecimal, lengths are decimal.
   The build checks instruction boundaries and verified C ownership. The
-  same files identify small erased gaps. X001 moves 12,198 bytes and
-  X002 moves 13,966 bytes. Additional short in-place C runs account for
-  64 and 104 bytes respectively. Reuse preserves instruction bytes,
+  same files identify small erased gaps. X001 moves 1,908 bytes and
+  X002 moves 1,904 bytes. Additional short in-place C runs account for
+  10 bytes in each version. Reuse preserves instruction bytes,
   including relative displacements. It does not retarget branches.
 
 The compiler receives no release image or assembly listing.
@@ -276,7 +309,7 @@ release files. Subsequent builds check the same release catalog.
 |---|---:|---:|
 | Application and boot assembly | 46,392 | 46,222 |
 | Regions occupied by stock C functions | 0 | 0 |
-| Tables, vectors and reserved data | 12,555 | 12,555 |
+| Tables, vectors and reserved data | 12,545 | 12,545 |
 | Former gaps | 3,398 | 4,174 |
 
 Remaining local sections contain stock assembly-only routines, tables,

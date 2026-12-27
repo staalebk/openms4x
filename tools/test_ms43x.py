@@ -189,6 +189,7 @@ class Layout(unittest.TestCase):
                     data = (output / (Path(name).stem + '-dev.bin')).read_bytes()
                     self.assertEqual(len(data), x.IMAGE)
                     self.assertEqual(checksums(data), data)
+                    self.check_engine_task(data)
                     previous = POOL
                     for row in moves:
                         addr, size = int(row['address'], 16), int(row['bytes'])
@@ -215,8 +216,19 @@ class Layout(unittest.TestCase):
                 for name in names:
                     actual = (x.ROOT / 'images' / tag / name).read_bytes()
                     self.assertEqual(actual, (source / name).read_bytes(), name)
+                self.check_engine_task(actual)
                 self.check_sources(v, actual)
                 self.check_inventory(tag, actual)
+
+    def check_engine_task(self, data):
+        # These two targets are four bytes past the corresponding stock
+        # operations. Preserve the published control flow in both builds.
+        profile = c166.PROFILES['ms43']
+        self.assertEqual(c166.decode(data, 0x588EE).target(profile), 0x58918)
+        self.assertEqual(c166.decode(data, 0x58914).text(), 'mov r12, [0x8FEA]')
+        self.assertEqual(c166.decode(data, 0x58908).target(profile), 0x58938)
+        self.assertEqual(c166.decode(data, 0x58912).target(profile), 0x58934)
+        self.assertEqual(c166.decode(data, 0x58934).target(profile), 0x53D00)
 
     def check_inventory(self, tag, image):
         data = (x.CACHE / tag / 'unported.bin').read_bytes()
