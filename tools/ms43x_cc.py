@@ -15,6 +15,7 @@ import ccunits
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'third-party/therudywolf-MS4X/tools'))
 import c166
+import ms43x_blocks
 
 
 def torque(lines):
@@ -274,4 +275,5 @@ def compile_units(version):
     sizes = {addr: len(code) for addr, code in result.items()}
     if sizes != expected:
         raise ValueError(f'Unexpected MS43X C unit layout: {sizes}')
+    ms43x_blocks.compile_blocks(version, result)
     return result
