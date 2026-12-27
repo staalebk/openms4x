@@ -192,49 +192,6 @@ def airflow(text):
     return text.replace('mov r12, r4\nshr r12, #1', 'shr r4, #1\nmov r12, r4')
 
 
-def logger(text):
-    # Within this unit only, FD08..FD12 are virtual, bit-addressable
-    # temporaries for R4..R9. Coalesce their loads and stores, then cycle
-    # through the remaining scratch registers in packet order.
-    def reg(match):
-        return 'r' + str((int(match[1], 16) - 0xfd00) // 2)
-
-    alias = r'0x(FD0[8ACE]|FD1[02])'
-    text = re.sub(alias + r'(?=\.)', reg, text)
-    lines = text.splitlines()
-    result = []
-    cursor = 4
-    while lines:
-        line = lines.pop(0)
-        if line.startswith(('bor ', 'bmov ', 'rets')):
-            result.append(line)
-            continue
-        op, dst, src = re.fullmatch(r'(mov\w*) (rl?\d+), (.+)', line).groups()
-        shift = lines.pop(0) if lines[0].startswith('shr ') else ''
-        store = lines.pop(0)
-        out, loc, value = re.fullmatch(r'(movb?) \[(\w+)\], (rl?\d+)', store).groups()
-        if dst.replace('rl', 'r') != value.replace('rl', 'r'):
-            raise ValueError('logger: unpaired load/store')
-        read = re.fullmatch(r'\[' + alias + r'\]', src)
-        write = re.fullmatch(alias, loc)
-        if read:
-            result.append(f'{out} [{loc}], {reg(read)}')
-            continue
-        if write:
-            cursor = int(reg(write)[1:])
-        elif loc == '0xF78C':  # first field of the auxiliary sensor group
-            cursor = 4
-        elif cursor > (7 if out == 'movb' else 9):
-            cursor = 4
-        result.append(f'{op} {dst.rstrip("0123456789")}{cursor}, {src}')
-        if shift:
-            result.append(shift.replace(dst, f'r{cursor}'))
-        if not write:
-            result.append(f'{out} [{loc}], {value.rstrip("0123456789")}{cursor}')
-        cursor += 1
-    return '\n'.join(result)
-
-
 def compile_units(version):
     path = ROOT / 'src/ms43x'
     units = []
@@ -252,9 +209,9 @@ def compile_units(version):
              0x16B82: (18, ratio), 0x441EC: (288, flex), 0x16B3A: (72, sample),
              0x3BCEC: (32, rpm_offset)}
     extra.update({
-        '001': {0x4467E: (610, logger), 0x4461A: (22, saturated_add),
+        '001': {0x4461A: (22, saturated_add),
                 0x44630: (52, scale_product), 0x4456C: (172, boost_target)},
-        '002': {0x3E162: (306, warmup), 0x44686: (630, logger), 0x44622: (22, saturated_add), 0x44638: (52, scale_product),
+        '002': {0x3E162: (306, warmup), 0x44622: (22, saturated_add), 0x44638: (52, scale_product),
                 0x44576: (172, boost_target)},
     }[version])
     expected.update({a: n for a, (n, _) in extra.items()})

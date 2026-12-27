@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+int cc_match_registers;
 extern int cc_blocks(void);
 extern int cc_build_image(const char *out, const char *dir);
 extern int cc_build_units(const char *dir);
@@ -20,9 +21,13 @@ int main(int argc, char **argv) {
     FileResult fr;
     int i, a;
     flags_load();
-    if (argc == 2 && !strcmp(argv[1], "--blocks")) return cc_blocks();
+
     for (a = 1; a < argc; a++) {
-        if (strcmp(argv[a], "--dpp") == 0 && a + 1 < argc) {
+        if (!strcmp(argv[a], "--match-registers")) {
+            cc_match_registers = 1;
+        } else if (!strcmp(argv[a], "--blocks") && a == argc-1) {
+            return cc_blocks();
+        } else if (strcmp(argv[a], "--dpp") == 0 && a + 1 < argc) {
             cc_opt_add_dpp(NULL, argv[++a]);
         } else if (strcmp(argv[a], "--icall") == 0 && a + 1 < argc) {
             cc_opt_set_icall(NULL, (int)strtol(argv[++a], NULL, 0));

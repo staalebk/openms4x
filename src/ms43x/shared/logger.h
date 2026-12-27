@@ -1,400 +1,236 @@
-/* FD08 through FD12 are compiler scratch aliases for R4 through R9. */
-typedef unsigned char u8;
-typedef unsigned int u16;
-extern u8 x_F74E;
-extern u8 x_F74F;
-extern u16 x_FD0C;
-extern u8 x_FD2D;
-extern bit b_FD0C_1;
-extern bit b_FD42_13;
-extern bit b_FD0C_2;
-extern bit b_FD0C_5;
-extern bit b_FD2E_3;
-extern bit b_FD0C_6;
-extern bit b_FD2E_4;
-extern bit b_FD0C_7;
-extern bit b_FD2E_6;
-extern bit b_FD0C_8;
-extern bit b_FD9C_7;
-extern bit b_FD0C_9;
-extern bit b_FD9C_8;
-extern bit b_FD0C_10;
-extern bit b_FD9A_4;
-extern bit b_FD0C_11;
-extern bit b_FD9A_5;
-extern bit b_FD9E_3;
-extern bit b_FD9E_4;
-extern bit b_FD0C_12;
-extern bit b_FD18_1;
-extern bit b_FD0C_13;
-extern bit b_FD1C_9;
-extern bit b_FD0C_14;
-extern bit b_FD26_10;
-extern bit b_FD26_11;
-extern bit b_FD0C_15;
-extern bit b_FD1E_3;
-extern u16 x_F750;
-extern u16 x_FD0E;
-extern u8 v_4020D;
-extern u16 x_FD10;
-extern u8 v_40C6E;
-extern bit b_FD0E_2;
-extern bit b_FD10_3;
-extern u16 x_FD12;
-extern u8 v_40DDC;
-extern bit b_FD0E_3;
-extern bit b_FD12_3;
-extern bit b_FD0E_4;
-extern bit b_FD2A_3;
-extern bit b_FD0E_5;
-extern bit b_FD2A_8;
-extern bit b_FD0E_6;
-extern bit b_FDCE_5;
-extern bit b_FD0E_7;
-extern bit b_FDCE_6;
-extern bit b_FD0E_8;
-extern bit b_FDCE_13;
-extern bit b_FD0E_9;
-extern bit b_FDFA_2;
-extern bit b_FD0E_10;
-extern bit b_FDFA_3;
-#if MS43X == 2
-extern bit b_FD0E_13;
-extern bit b_FD84_6;
-extern bit b_FD0E_14;
-extern bit b_FD84_7;
-extern bit b_FD0E_15;
-extern bit b_FD84_8;
-#endif
-extern u16 x_F752;
-extern u16 x_FD08;
-extern u16 x_E0E4;
-extern u8 x_FD0A;
-extern u8 v_401AC;
-extern bit b_FD08_13;
-extern bit b_FD0A_0;
-extern bit b_FD08_14;
-extern bit b_FD0A_1;
-extern bit b_FD08_15;
-extern bit b_FD0A_2;
-extern u16 x_F754;
-extern u8 v_4047F;
-extern u8 x_F756;
-extern u8 v_404C9;
-extern u8 x_F757;
-extern u16 v_40FD6;
-extern u16 x_F758;
-extern u16 v_40432;
-extern u16 x_F75A;
-extern u8 v_4042F;
-extern u8 x_F75C;
-extern u8 v_40439;
-extern u8 x_F75D;
-extern u16 x_E038;
-extern u8 v_40023;
-extern bit b_FD0E_0;
-extern bit b_FD0E_1;
-extern u16 x_F75E;
-extern u16 x_E31C;
-extern u16 x_F760;
-extern u16 x_E33A;
-extern u16 x_F762;
-extern u16 x_E32C;
-extern u16 x_F764;
-extern u16 x_E328;
-extern u16 x_F766;
-extern u16 x_E320;
-extern u16 x_F768;
-extern u16 x_E330;
-extern u16 x_F76A;
-extern u16 x_E32E;
-extern u16 x_F76C;
-extern u8 v_40C73;
-extern u8 x_F76E;
-extern u8 v_40DE1;
-extern u8 x_F76F;
-extern u8 v_40C83;
-extern u8 x_F770;
-extern u8 v_40DF1;
-extern u8 x_F771;
-extern u16 v_40DEA;
-extern u16 x_F772;
-extern u16 v_40C7C;
-extern u16 x_F774;
-extern u16 v_40DAA;
-extern u16 x_F776;
-extern u16 v_40F18;
-extern u16 x_F778;
-extern u8 x_E0FF;
-extern u8 x_F77A;
-extern u8 x_E15F;
-extern u8 x_F77B;
-extern u8 x_FBAB;
-extern u8 x_F77C;
-extern u8 x_FBAF;
-extern u8 x_F77D;
-extern u8 x_FBAD;
-extern u8 x_F77E;
-extern u8 x_FBB0;
-extern u8 x_F77F;
-extern u8 x_FBAC;
-extern u8 x_F780;
-extern u8 x_FBAE;
-extern u8 x_F781;
-extern u8 v_403A2;
-extern u8 x_F782;
-extern u8 v_403A6;
-extern u8 x_F783;
-extern u8 v_403A4;
-extern u8 x_F784;
-extern u8 v_403A7;
-extern u8 x_F785;
-extern u8 v_403A3;
-extern u8 x_F786;
-extern u8 v_403A5;
-extern u8 x_F787;
-extern u8 v_40972;
-extern u8 x_F788;
-extern u8 v_40AE0;
-extern u8 x_F789;
-extern u8 v_40889;
-extern u8 x_F78A;
-extern u8 v_40863;
-extern u8 x_F78B;
-#if MS43X == 1
-extern u16 x_E4BE;
-extern u16 x_F78C;
-extern u8 v_41CF1;
-#else
-extern u8 x_E651;
-extern u8 x_F78C;
-extern u8 v_41B93;
-extern u8 x_F78D;
-extern u8 v_41B7B;
-#endif
-extern u8 x_F78E;
-extern u8 x_FBD5;
-extern u8 x_F78F;
-extern u8 x_E305;
-extern u8 x_F790;
-extern u8 v_40487;
-extern u8 x_F791;
-extern u8 v_411B9;
-extern u8 x_F792;
-extern u16 x_E52E;
-extern u8 x_F793;
-extern u16 x_E52C;
-extern u8 x_F794;
-extern u16 x_E556;
-extern u8 x_F795;
-extern u16 x_E558;
-extern u8 x_F796;
-extern u16 x_E548;
-extern u8 x_F797;
-extern u16 x_E54C;
-extern u8 x_F798;
-#define packet_00 x_F74E
-#define packet_01 x_F74F
-#define r6 x_FD0C
-#define r6_bit1 b_FD0C_1
-#define r6_bit2 b_FD0C_2
-#define r6_bit5 b_FD0C_5
-#define r6_bit6 b_FD0C_6
-#define r6_bit7 b_FD0C_7
-#define r6_bit8 b_FD0C_8
-#define r6_bit9 b_FD0C_9
-#define r6_bit10 b_FD0C_10
-#define r6_bit11 b_FD0C_11
-#define r6_bit12 b_FD0C_12
-#define cruise_on b_FD18_1
-#define r6_bit13 b_FD0C_13
-#define r6_bit14 b_FD0C_14
-#define r6_bit15 b_FD0C_15
-#define packet_02 x_F750
-#define r7 x_FD0E
-#define vanos_bank_a_state v_4020D
-#define r8 x_FD10
-#define r7_bit2 b_FD0E_2
-#define r8_bit3 b_FD10_3
-#define r9 x_FD12
-#define r7_bit3 b_FD0E_3
-#define r9_bit3 b_FD12_3
-#define r7_bit4 b_FD0E_4
-#define r7_bit5 b_FD0E_5
-#define r7_bit6 b_FD0E_6
-#define r7_bit7 b_FD0E_7
-#define r7_bit8 b_FD0E_8
-#define r7_bit9 b_FD0E_9
-#define flex_fault b_FDFA_2
-#define r7_bit10 b_FD0E_10
-#define overboost b_FDFA_3
-#if MS43X == 2
-#define r7_bit13 b_FD0E_13
-#define r7_bit14 b_FD0E_14
-#define r7_bit15 b_FD0E_15
-#endif
-#define packet_04 x_F752
-#define r4 x_FD08
-#define rpm x_E0E4
-#define rl5 x_FD0A
-#define gear v_401AC
-#define r4_bit13 b_FD08_13
-#define r5_bit0 b_FD0A_0
-#define r4_bit14 b_FD08_14
-#define r5_bit1 b_FD0A_1
-#define r4_bit15 b_FD08_15
-#define r5_bit2 b_FD0A_2
-#define packet_06 x_F754
-#define log_4047F v_4047F
-#define packet_08 x_F756
-#define packet_09 x_F757
-#define map_calc v_40FD6
-#define packet_0A x_F758
-#define packet_0C x_F75A
-#define toil v_4042F
-#define packet_0E x_F75C
-#define tco_raw v_40439
-#define packet_0F x_F75D
-#define tqi_tqr x_E038
-#define tq_limit_mode v_40023
-#define r7_bit0 b_FD0E_0
-#define r7_bit1 b_FD0E_1
-#define packet_10 x_F75E
-#define nr_ip_maf x_E31C
-#define packet_12 x_F760
-#define maf x_E33A
-#define packet_14 x_F762
-#define ram_maf_iga x_E32C
-#define packet_16 x_F764
-#define maf_ivvt x_E328
-#define packet_18 x_F766
-#define load_airmass_filt x_E320
-#define packet_1A x_F768
-#define eng_load x_E330
-#define packet_1C x_F76A
-#define maf_flow x_E32E
-#define packet_1E x_F76C
-#define packet_20 x_F76E
-#define packet_21 x_F76F
-#define packet_22 x_F770
-#define packet_23 x_F771
-#define ti_ad_add_2 v_40DEA
-#define packet_24 x_F772
-#define ti_ad_add_1 v_40C7C
-#define packet_26 x_F774
-#define ti_bank_1 v_40DAA
-#define packet_28 x_F776
-#define ti_bank_2 v_40F18
-#define packet_2A x_F778
-#define packet_2C x_F77A
-#define packet_2D x_F77B
-#define iga_cyl_1 x_FBAB
-#define packet_2E x_F77C
-#define packet_2F x_F77D
-#define packet_30 x_F77E
-#define packet_31 x_F77F
-#define packet_32 x_F780
-#define packet_33 x_F781
-#define packet_34 x_F782
-#define iga_knk_2 v_403A6
-#define packet_35 x_F783
-#define iga_knk_3 v_403A4
-#define packet_36 x_F784
-#define iga_knk_4 v_403A7
-#define packet_37 x_F785
-#define iga_knk_5 v_403A3
-#define packet_38 x_F786
-#define iga_knk_6 v_403A5
-#define packet_39 x_F787
-#define cam_av_in v_40972
-#define packet_3A x_F788
-#define cam_av_ex v_40AE0
-#define packet_3B x_F789
-#define packet_3C x_F78A
-#define packet_3D x_F78B
-#define packet_3E x_F78C
-#if MS43X == 2
-#define packet_3F x_F78D
-#endif
-#define packet_40 x_F78E
-#define vb_adc_raw x_FBD5
-#define packet_41 x_F78F
-#define fac_ron x_E305
-#define packet_42 x_F790
-#define ethanol v_40487
-#define packet_43 x_F791
-#define packet_44 x_F792
-#define packet_45 x_F793
-#define packet_46 x_F794
-#define adc_v_dtml x_E556
-#define packet_47 x_F795
-#define adc_v_fuc x_E558
-#define packet_48 x_F796
-#define adc_v_teg_up_2 x_E548
-#define packet_49 x_F797
-#define adc_v_teg_down_2 x_E54C
-#define packet_4A x_F798
+/* Logger fields are offsets into the DS2 reply starting at F74E. */
+#include "../blocks/abi.h"
 
-/* Extended logger reply. Scratch register bit aliases preserve the
- * packed status fields and leave unrelated input bits untouched. */
-void build_log_packet(void)
+#define packet_00 MEM8(0xF74E)
+#define packet_01 MEM8(0xF74F)
+#define x_FD2D MEM8(0xFD2D)
+#define b_FD42_13 BIT(0xFD42, 13)
+#define b_FD2E_3 BIT(0xFD2E, 3)
+#define b_FD2E_4 BIT(0xFD2E, 4)
+#define b_FD2E_6 BIT(0xFD2E, 6)
+#define b_FD9C_7 BIT(0xFD9C, 7)
+#define b_FD9C_8 BIT(0xFD9C, 8)
+#define b_FD9A_4 BIT(0xFD9A, 4)
+#define b_FD9A_5 BIT(0xFD9A, 5)
+#define b_FD9E_3 BIT(0xFD9E, 3)
+#define b_FD9E_4 BIT(0xFD9E, 4)
+#define cruise_on BIT(0xFD18, 1)
+#define b_FD1C_9 BIT(0xFD1C, 9)
+#define b_FD26_10 BIT(0xFD26, 10)
+#define b_FD26_11 BIT(0xFD26, 11)
+#define b_FD1E_3 BIT(0xFD1E, 3)
+#define packet_02 MEM16(0xF750)
+#define vanos_bank_a_state MEM8(0x820D)
+#define v_40C6E MEM8(0x8C6E)
+#define v_40DDC MEM8(0x8DDC)
+#define b_FD2A_3 BIT(0xFD2A, 3)
+#define b_FD2A_8 BIT(0xFD2A, 8)
+#define b_FDCE_5 BIT(0xFDCE, 5)
+#define b_FDCE_6 BIT(0xFDCE, 6)
+#define b_FDCE_13 BIT(0xFDCE, 13)
+#define flex_fault BIT(0xFDFA, 2)
+#define overboost BIT(0xFDFA, 3)
+#if MS43X == 2
+#define b_FD84_6 BIT(0xFD84, 6)
+#define b_FD84_7 BIT(0xFD84, 7)
+#define b_FD84_8 BIT(0xFD84, 8)
+#endif
+#define packet_04 MEM16(0xF752)
+#define rpm MEM16(0xE0E4)
+#define gear MEM8(0x81AC)
+#define packet_06 MEM16(0xF754)
+#define log_4047F MEM8(0x847F)
+#define packet_08 MEM8(0xF756)
+#define v_404C9 MEM8(0x84C9)
+#define packet_09 MEM8(0xF757)
+#define map_calc MEM16(0x8FD6)
+#define packet_0A MEM16(0xF758)
+#define v_40432 MEM16(0x8432)
+#define packet_0C MEM16(0xF75A)
+#define toil MEM8(0x842F)
+#define packet_0E MEM8(0xF75C)
+#define tco_raw MEM8(0x8439)
+#define packet_0F MEM8(0xF75D)
+#define tqi_tqr MEM16(0xE038)
+#define tq_limit_mode MEM8(0x8023)
+#define packet_10 MEM16(0xF75E)
+#define nr_ip_maf MEM16(0xE31C)
+#define packet_12 MEM16(0xF760)
+#define maf MEM16(0xE33A)
+#define packet_14 MEM16(0xF762)
+#define ram_maf_iga MEM16(0xE32C)
+#define packet_16 MEM16(0xF764)
+#define maf_ivvt MEM16(0xE328)
+#define packet_18 MEM16(0xF766)
+#define load_airmass_filt MEM16(0xE320)
+#define packet_1A MEM16(0xF768)
+#define eng_load MEM16(0xE330)
+#define packet_1C MEM16(0xF76A)
+#define maf_flow MEM16(0xE32E)
+#define packet_1E MEM16(0xF76C)
+#define v_40C73 MEM8(0x8C73)
+#define packet_20 MEM8(0xF76E)
+#define v_40DE1 MEM8(0x8DE1)
+#define packet_21 MEM8(0xF76F)
+#define v_40C83 MEM8(0x8C83)
+#define packet_22 MEM8(0xF770)
+#define v_40DF1 MEM8(0x8DF1)
+#define packet_23 MEM8(0xF771)
+#define ti_ad_add_2 MEM16(0x8DEA)
+#define packet_24 MEM16(0xF772)
+#define ti_ad_add_1 MEM16(0x8C7C)
+#define packet_26 MEM16(0xF774)
+#define ti_bank_1 MEM16(0x8DAA)
+#define packet_28 MEM16(0xF776)
+#define ti_bank_2 MEM16(0x8F18)
+#define packet_2A MEM16(0xF778)
+#define x_E0FF MEM8(0xE0FF)
+#define packet_2C MEM8(0xF77A)
+#define x_E15F MEM8(0xE15F)
+#define packet_2D MEM8(0xF77B)
+#define iga_cyl_1 MEM8(0xFBAB)
+#define packet_2E MEM8(0xF77C)
+#define x_FBAF MEM8(0xFBAF)
+#define packet_2F MEM8(0xF77D)
+#define x_FBAD MEM8(0xFBAD)
+#define packet_30 MEM8(0xF77E)
+#define x_FBB0 MEM8(0xFBB0)
+#define packet_31 MEM8(0xF77F)
+#define x_FBAC MEM8(0xFBAC)
+#define packet_32 MEM8(0xF780)
+#define x_FBAE MEM8(0xFBAE)
+#define packet_33 MEM8(0xF781)
+#define v_403A2 MEM8(0x83A2)
+#define packet_34 MEM8(0xF782)
+#define iga_knk_2 MEM8(0x83A6)
+#define packet_35 MEM8(0xF783)
+#define iga_knk_3 MEM8(0x83A4)
+#define packet_36 MEM8(0xF784)
+#define iga_knk_4 MEM8(0x83A7)
+#define packet_37 MEM8(0xF785)
+#define iga_knk_5 MEM8(0x83A3)
+#define packet_38 MEM8(0xF786)
+#define iga_knk_6 MEM8(0x83A5)
+#define packet_39 MEM8(0xF787)
+#define cam_av_in MEM8(0x8972)
+#define packet_3A MEM8(0xF788)
+#define cam_av_ex MEM8(0x8AE0)
+#define packet_3B MEM8(0xF789)
+#define v_40889 MEM8(0x8889)
+#define packet_3C MEM8(0xF78A)
+#define v_40863 MEM8(0x8863)
+#define packet_3D MEM8(0xF78B)
+#if MS43X == 1
+#define x_E4BE MEM16(0xE4BE)
+#define packet_3E MEM16(0xF78C)
+#define v_41CF1 MEM8(0x9CF1)
+#else
+#define x_E651 MEM8(0xE651)
+#define packet_3E MEM8(0xF78C)
+#define v_41B93 MEM8(0x9B93)
+#define packet_3F MEM8(0xF78D)
+#define v_41B7B MEM8(0x9B7B)
+#endif
+#define packet_40 MEM8(0xF78E)
+#define vb_adc_raw MEM8(0xFBD5)
+#define packet_41 MEM8(0xF78F)
+#define fac_ron MEM8(0xE305)
+#define packet_42 MEM8(0xF790)
+#define ethanol MEM8(0x8487)
+#define packet_43 MEM8(0xF791)
+#define v_411B9 MEM8(0x91B9)
+#define packet_44 MEM8(0xF792)
+#define x_E52E MEM16(0xE52E)
+#define packet_45 MEM8(0xF793)
+#define x_E52C MEM16(0xE52C)
+#define packet_46 MEM8(0xF794)
+#define adc_v_dtml MEM16(0xE556)
+#define packet_47 MEM8(0xF795)
+#define adc_v_fuc MEM16(0xE558)
+#define packet_48 MEM8(0xF796)
+#define adc_v_teg_up_2 MEM16(0xE548)
+#define packet_49 MEM8(0xF797)
+#define adc_v_teg_down_2 MEM16(0xE54C)
+#define packet_4A MEM8(0xF798)
+
+#if MS43X == 1
+ROUTINE(0x4467E, build_log_packet)
+#else
+ROUTINE(0x44686, build_log_packet)
+#endif
 {
     packet_00 = 0x4D;
     packet_01 = 0xA0;
-    r6 = x_FD2D;
-    r6_bit1 |= b_FD42_13;
-    r6_bit2 |= b_FD42_13;
-    r6_bit5 = b_FD2E_3;
-    r6_bit6 = b_FD2E_4;
-    r6_bit7 = b_FD2E_6;
-    r6_bit8 = b_FD9C_7;
-    r6_bit9 = b_FD9C_8;
-    r6_bit10 = b_FD9A_4;
-    r6_bit11 = b_FD9A_5;
-    r6_bit11 |= b_FD9E_3;
-    r6_bit11 |= b_FD9E_4;
-    r6_bit12 = cruise_on;
-    r6_bit13 = b_FD1C_9;
-    r6_bit14 = b_FD26_10;
-    r6_bit14 |= b_FD26_11;
-    r6_bit15 = b_FD1E_3;
-    packet_02 = r6;
-    r7 = vanos_bank_a_state;
-    r8 = v_40C6E;
-    r7_bit2 = r8_bit3;
-    r9 = v_40DDC;
-    r7_bit3 = r9_bit3;
-    r7_bit4 = b_FD2A_3;
-    r7_bit5 = b_FD2A_8;
-    r7_bit6 = b_FDCE_5;
-    r7_bit7 = b_FDCE_6;
-    r7_bit8 = b_FDCE_13;
-    r7_bit9 = flex_fault;
-    r7_bit10 = overboost;
+    {
+        reg16 status;
+        status.word = (u16)x_FD2D;
+        status.b1 |= b_FD42_13;
+        status.b2 |= b_FD42_13;
+        status.b5 = b_FD2E_3;
+        status.b6 = b_FD2E_4;
+        status.b7 = b_FD2E_6;
+        status.b8 = b_FD9C_7;
+        status.b9 = b_FD9C_8;
+        status.b10 = b_FD9A_4;
+        status.b11 = b_FD9A_5;
+        status.b11 |= b_FD9E_3;
+        status.b11 |= b_FD9E_4;
+        status.b12 = cruise_on;
+        status.b13 = b_FD1C_9;
+        status.b14 = b_FD26_10;
+        status.b14 |= b_FD26_11;
+        status.b15 = b_FD1E_3;
+        packet_02 = status.word;
+    }
+    {
+        reg16 modes;
+        reg16 bank1;
+        reg16 bank2;
+        modes.word = (u16)vanos_bank_a_state;
+        bank1.word = (u16)v_40C6E;
+        modes.b2 = bank1.b3;
+        bank2.word = (u16)v_40DDC;
+        modes.b3 = bank2.b3;
+        modes.b4 = b_FD2A_3;
+        modes.b5 = b_FD2A_8;
+        modes.b6 = b_FDCE_5;
+        modes.b7 = b_FDCE_6;
+        modes.b8 = b_FDCE_13;
+        modes.b9 = flex_fault;
+        modes.b10 = overboost;
 #if MS43X == 2
-    r7_bit13 = b_FD84_6;
-    r7_bit14 = b_FD84_7;
-    r7_bit15 = b_FD84_8;
+        modes.b13 = b_FD84_6;
+        modes.b14 = b_FD84_7;
+        modes.b15 = b_FD84_8;
 #endif
-    packet_04 = r7;
-    r4 = rpm;
-    rl5 = gear;
-    r4_bit13 = r5_bit0;
-    r4_bit14 = r5_bit1;
-    r4_bit15 = r5_bit2;
-    packet_06 = r4;
+        packet_04 = modes.word;
+    }
+    {
+        reg16 speed;
+        reg16 selected;
+        speed.word = rpm;
+        selected.low = gear;
+        speed.b13 = selected.b0;
+        speed.b14 = selected.b1;
+        speed.b15 = selected.b2;
+        packet_06 = speed.word;
+    }
     packet_08 = log_4047F;
     packet_09 = v_404C9;
     packet_0A = map_calc;
     packet_0C = v_40432;
     packet_0E = toil;
     packet_0F = tco_raw;
-    r6 = tqi_tqr;
-    r7 = tq_limit_mode;
-    r6_bit13 = r7_bit0;
-    r6_bit14 = r7_bit1;
-    r6_bit15 = r7_bit2;
-    packet_10 = r6;
+    {
+        reg16 torque;
+        reg16 mode;
+        torque.word = tqi_tqr;
+        mode.word = (u16)tq_limit_mode;
+        torque.b13 = mode.b0;
+        torque.b14 = mode.b1;
+        torque.b15 = mode.b2;
+        packet_10 = torque.word;
+    }
     packet_12 = nr_ip_maf;
     packet_14 = maf;
     packet_16 = ram_maf_iga;
@@ -428,6 +264,7 @@ void build_log_packet(void)
     packet_3B = cam_av_ex;
     packet_3C = v_40889;
     packet_3D = v_40863;
+    prefer_next(4);
 #if MS43X == 1
     packet_3E = x_E4BE;
     packet_40 = v_41CF1;
@@ -446,4 +283,5 @@ void build_log_packet(void)
     packet_48 = adc_v_fuc >> 2;
     packet_49 = adc_v_teg_up_2 >> 2;
     packet_4A = adc_v_teg_down_2 >> 2;
+    return;
 }

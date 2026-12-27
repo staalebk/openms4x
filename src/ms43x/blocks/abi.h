@@ -27,6 +27,8 @@ extern volatile u8 *data_byte(u16 address);
 #define MEM8(a) (*data_byte(a))
 #define BIT(a, n) (data_word(a)->b##n)
 #define BLOCK(address, name) void block_##name(void)
+#define ROUTINE(address, name) void name(void)
+extern void prefer_next(u16);
 #define r0 bank[0].word
 #define rl0 bank[0].low
 #define r1 bank[1].word
@@ -74,4 +76,6 @@ typedef signed int s16;
 typedef unsigned long u32;
 typedef signed long s32;
 #define BLOCK(address, name) void block_##name##_##address(void)
+typedef unsigned int reg16;
+#define ROUTINE(address, name) void routine_##name##_##address(void)
 #endif
