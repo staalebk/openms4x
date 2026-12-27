@@ -10,3 +10,9 @@ void ms43x_startup_flags(void) /* 430069: 0x1F41A */
     immo_cutout_flags_update();
     b_FD34_2 = 1;
 }
+
+/* Both releases retain a second, independently addressable far return
+ * immediately after immo_main. Its original caller is unknown. */
+void startup_unused_entry(void) /* 430069: 0x2DD6E */
+{
+}

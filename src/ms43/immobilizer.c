@@ -38,6 +38,7 @@ inline bit any2(bit a, bit b) { return a || b; }
 /* immo_main: immobilizer code check (32-bit code in x_E2EC, stored codes immo_isn_cur/immo_isn_inv) */
 void immo_main(void) /* 430069: 0x2DD6C; name inferred */
 {
+#ifndef MS43X
     uint8 ok;
     uint8 same;
     if (b_FD34_0 && flag_igk_on) {
@@ -223,6 +224,7 @@ void immo_main(void) /* 430069: 0x2DD6C; name inferred */
         x_E402 = 0;
         immo_cc_rx_disable();
     }
+#endif
 }
 
 /* immo_stored_code_verify: immobilizer stored-code check against the ROM code table at fc_00250 */

@@ -18,6 +18,7 @@
 2BE92    2BE92   util.c
 2C27C    2D442   util.c
 2C2E0    2C2AE   ignition.c
+2DD6C    2DD6C   immobilizer.c
 30030    30030   sys_init.c
 30418    30418   eeprom.c
 32C92    32C92   vanos_main.c
