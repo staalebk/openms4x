@@ -1089,9 +1089,13 @@ static void reserve_gap(Lines *lines, int org) {
         while (i < layout.n && layout.addrs[i] + added < (int)start) i++;
         int at = i + added / 2;
         const char *prev = at ? skip_ws(lines->s[at-1]) : "";
-        if (i >= layout.n || layout.addrs[i] + added != (int)start ||
+        /* An erased tail after the last far return also belongs to a
+         * function's slot. A development build can grow into this space. */
+        int tail = i == layout.n && i > 0 && !strcmp(prev,"rets") &&
+                   layout.addrs[i-1] + added + 2 == (int)start;
+        if (!tail && (i >= layout.n || layout.addrs[i] + added != (int)start ||
             !ends_colon(lines->s[at]) || (strncmp(prev, "jmpa cc_UC,", 11) &&
-            strncmp(prev, "jmpr cc_UC,", 11) && strcmp(prev, "rets")))
+            strncmp(prev, "jmpr cc_UC,", 11) && strcmp(prev, "rets"))))
             cc_raise("gap at %05X requires a non-fallthrough label", start);
         for (unsigned j = 0; j < length; j += 2)
             lines_ins(lines, at, sdup(nop ? "    nop" : "    dw 0xFFFF"));

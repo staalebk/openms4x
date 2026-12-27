@@ -37,6 +37,10 @@ def stock_units(version, match):
         for row in csv.DictReader(stream, delimiter='\t'):
             name = row['object']
             if row['class'] == 'table_from_source' and name.startswith('swtab_f_'):
+                # MS43X removes the full-load state switch. Its old table
+                # is no longer referenced by the function.
+                if name == 'swtab_f_3D3AA_0':
+                    continue
                 if name[6:].rsplit('_', 1)[0] in functions:
                     bindings[name] = int(row['start'], 16)
                     tables[name] = int(row['size'])

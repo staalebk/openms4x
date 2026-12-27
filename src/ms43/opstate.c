@@ -908,31 +908,114 @@ extern void ac_delay(void), pvs_grd_min_adapt(void);
 #else
 #define F3D3AA_GATE   1
 #endif
+#ifdef MS43X
+extern sint8 v_s8_40483;
+extern uint8 v_40483, v_411B8, v_411B9;
+extern const uint8 c_71332, c_71333, c_7133A, c_7133B, c_71341, c_71342;
+/* The map blend sign-extends its factor. The torque modes zero-extend it. */
+#define signed_injection_blend v_s8_40483
+#define injection_blend v_40483
+#define stoich_afr v_411B8
+#define afr_target v_411B9
+#define c_lc_af_target_e85 c_71332
+#define c_lc_af_target_ron98 c_71333
+#define c_nls_af_target_e85 c_7133A
+#define c_nls_af_target_ron98 c_7133B
+#define c_ral_af_target_e85 c_71341
+#define c_ral_af_target_ron98 c_71342
+#define ip_af_target_ron98__maf__n (0x001F169CUL)
+#define ip_af_target_e85__maf__n   (0x001F175CUL)
+#endif
+/* Only X001 compares the two thresholds against the high byte of load. */
+#if MS43X == 1
+#define full_load_input maf_hi8
+#else
+#define full_load_input thr
+#endif
 void opstate_full_load_and_ac_step(void) /* 430069: 0x3D3AA; name inferred */
 {
+#ifdef MS43X
+	uint16 target;
+	uint8 correction;
+#endif
 	b_FD44_10 = 0;
 	b_FD42_14 = 0;
 	b_FD42_15 = 0;
 	b_FD44_0 = 0;
-	if (!lv_ct) {
+#if MS43X == 1
+	if (lv_ct) goto clear_threshold;
+#elif MS43X == 2
+	if (lv_ct) goto cancel_full_load;
+#else
+	if (!lv_ct)
+#endif
+	{
 		tab_axis_y_u16_idx(ldpm_n_11, n_engine);
-		if (tab_curve_u8_idx(id_pvs_fl_ivvt__n) < thr)
+		if (tab_curve_u8_idx(id_pvs_fl_ivvt__n) < full_load_input)
 			pvs_above_ivvt_full_load_threshold = 1;
 		else
 			pvs_above_ivvt_full_load_threshold = 0;
+#ifdef MS43X
+		tab_axis_x_u16(ldpm_maf_8, maf);
+		tab_axis_y_u16(ldpm_n_11, n_engine);
+		target = lerp_u8_q5(tab_map_u8(ip_af_target_e85__maf__n),
+		                    tab_map_u8(ip_af_target_ron98__maf__n), signed_injection_blend);
+		if (launch_active)
+			correction = lerp_u8_q5(c_lc_af_target_e85, c_lc_af_target_ron98, injection_blend);
+		else if (no_lift_shift_active)
+			correction = lerp_u8_q5(c_nls_af_target_e85, c_nls_af_target_ron98, injection_blend);
+		else if (rolling_antilag_active)
+			correction = lerp_u8_q5(c_ral_af_target_e85, c_ral_af_target_ron98, injection_blend);
+		else
+			goto check_target;
+		if ((uint8)target < correction) target = correction;
+check_target:
+		if ((uint8)target != 0x80) {
+			if (!pvs_at_full_load_threshold) {
+				ac_delay();
+				pvs_at_full_load_threshold = 1;
+			}
+		} else {
+clear_threshold:
+			pvs_at_full_load_threshold = 0;
+		}
+#else
 		if (tab_curve_u8_idx(id_pvs_fl__n) <= thr) {
 			if (!pvs_at_full_load_threshold)
 				ac_delay();
 			pvs_at_full_load_threshold = 1;
 		} else
 			pvs_at_full_load_threshold = 0;
-		if (thr >= c_pvs_fl_accin) {
+#endif
+		if (full_load_input >= c_pvs_fl_accin) {
 			if (!lv_rly_acc_trig_vl) {
 				ac_delay();
 				lv_rly_acc_trig_vl = 1;
 			}
 		} else
 			lv_rly_acc_trig_vl = 0;
+#ifdef MS43X
+	}
+	if (b_FD34_10) goto cancel_full_load;
+	if (!pvs_at_full_load_threshold) goto release_full_load;
+	if (n_32 < c_n_min_fl) goto cancel_full_load;
+	if (!lv_fl) {
+		if (lam_mv_dif_cp < c_lam_mv_dif_cp_fl && n_32 < c_n_max_cp_fl)
+			goto cancel_full_load;
+		lv_fl = 1;
+	}
+	ti_fl = (target - 0x80) << 4;
+	goto report_afr;
+cancel_full_load:
+	pvs_at_full_load_threshold = 0;
+release_full_load:
+	if (lv_fl) {
+		lv_fl = 0;
+		ti_fl = 0;
+	}
+report_afr:
+	afr_target = mul_u16_shr12_sat(stoich_afr, 0x1000 - ti_fl);
+#else
 		switch (full_load_state) {
 		case 0:
 			if (!b_FD34_10)
@@ -991,6 +1074,8 @@ void opstate_full_load_and_ac_step(void) /* 430069: 0x3D3AA; name inferred */
 		lv_fl = 0;
 		ti_fl = 0;
 	}
+#endif
+#undef full_load_input
 	if (pvs < pvs_history_3) {
 		b_FD42_15 = 1;
 		pvs_grd = pvs_history_3 - pvs;

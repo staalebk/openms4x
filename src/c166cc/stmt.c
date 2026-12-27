@@ -519,7 +519,8 @@ static int call_choice(Gen *g, Node *s) {
     }
     if (n < 2 || !it) return 0;
     arms[n] = only_stmt(it);
-    for (int i = 0; i <= n; i++) {
+    int skip = nk(arms[n], NK_Goto);
+    for (int i = 0; i < n + !skip; i++) {
         Node *a = arms[i];
         if (!nk(a, NK_Assignment) || strcmp(a->op, "=") ||
             !nk(a->lvalue, NK_ID) || !nk(a->rvalue, NK_FuncCall)) return 0;
@@ -527,7 +528,7 @@ static int call_choice(Gen *g, Node *s) {
         if (strcmp(a->lvalue->name, dest)) return 0;
     }
     Var *var = g_lookup(g, dest);
-    if (!var || strcmp(var->where, "mem") || !var->ty ||
+    if (!var || (strcmp(var->where, "mem") && !(skip && !strcmp(var->where, "reg"))) || !var->ty ||
         var->ty->size != 1 || var->ty->is_vol) return 0;
     for (int i = 0; i < n; i++, s = s->iffalse) {
         labels[i] = g_newlab(g);
@@ -562,11 +563,11 @@ static int call_choice(Gen *g, Node *s) {
         if (i < n) break;
         common++;
     }
-    int store = common && end[n] > start[n] &&
+    int store = !skip && common && end[n] > start[n] &&
         !strcmp(body[end[0]-base-1], body[end[n]-base-1]) &&
         strstr(body[end[n]-base-1], "movb [") && strstr(body[end[n]-base-1], ", rl4");
     for (int j = start[n]; j < end[n] - store; j++) g_out_raw(g, body[j-base]);
-    g_emitf(g, "jmpr cc_UC, %s", join);
+    if (!skip) g_emitf(g, "jmpr cc_UC, %s", join);
     for (int i = 0; i < n; i++) {
         g_label(g, labels[i]);
         for (int j = start[i]; j < end[i] - common; j++) g_out_raw(g, body[j-base]);

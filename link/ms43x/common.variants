@@ -23,6 +23,7 @@
 32C92    32C92   vanos_main.c
 35C84    35C84   ignition.c
 3B518    3BB62   sensors.c
+3D3AA    3D3AA   opstate.c
 3D6B2    3D6B2   eeprom.c
 3DEB6    3DEB6   secondary_air.c
 3EB94    3EB94   secondary_air.c

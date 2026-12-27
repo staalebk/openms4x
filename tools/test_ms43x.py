@@ -257,6 +257,10 @@ class Layout(unittest.TestCase):
             self.assertEqual(len(development[0x35C84]), 3412)
             self.assertNotIn(0x360EA, release)
             self.assertEqual(len(release[0x3BB62]), 348)
+            self.assertEqual(len(release[0x3D3AA]), 678)
+            self.assertEqual(release[0x3D3AA][606:], b'\xff' * 72)
+            self.assertNotIn(0x3D3EA, release)
+            self.assertNotIn(0x6CEA6, release)
             self.assertNotIn(0x3BBCE, release)
             # Each build must generate its own dispatch table for the five
             # temperature and load tasks, including the moved fourth slot.

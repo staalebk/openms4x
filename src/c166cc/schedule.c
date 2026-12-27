@@ -245,8 +245,8 @@ char **cc_schedule(const char *name, char **lines, int *size) {
     if (!opts) return lines;
     /* Layout-only policies must preserve labels and switch metadata. */
     if (eq(opts," shared-return ") || eq(opts," local-returns ") ||
-        eq(opts," wide-exit ") || strstr(opts," bit-limit=") ||
-        eq(opts," wide-chain ") || eq(opts," guard-result ") || strstr(opts," gap=") ||
+        eq(opts," wide-exit ") || !strncmp(opts," bit-limit=",11) ||
+        eq(opts," wide-chain ") || eq(opts," guard-result ") || (strstr(opts," gap=") && !has(opts,"caller-frame")) ||
         strstr(opts," cases=")) return lines;
 
     /* Pad lookahead with empty instructions. Never inspect another function. */
@@ -288,8 +288,28 @@ char **cc_schedule(const char *name, char **lines, int *size) {
             t->op="jmps";
             t[1]=none;
         }
+        /* Removing the save/restore frame exposes a direct return. */
+        if (has(opts,"local-returns") && eq(t->op,"jmpr") && eq(t->a,"cc_UC") &&
+            eq(p[n-1].op,"rets")) {
+            for (int k=n-2; k>j && label(p[k]); --k)
+                if (targets(*t,p[k])) *t=ins("rets","","");
+        }
         if (has(opts,"join-return") && eq(t->op,"rets") && label(t[1]) && label(p[n-2]))
             *t=ins("jmpr","cc_UC",cc_strndup(p[n-2].op,strlen(p[n-2].op)-1));
+        /* Compare the low byte in place, keeping the return register
+         * free for the other operand. The word dies at the final store. */
+        if (has(opts,"direct-word") && is(*t,"mov","r4","r6")) {
+            if (eq(t[1].op,"cmpb") && eq(t[1].a,"rl4")) {
+                t[1].a="rl6";
+                continue;
+            }
+            if (eq(t[1].op,"sub") && eq(t[1].a,"r4") && t[1].b[0]=='#' &&
+                eq(t[2].op,"shl") && eq(t[2].a,"r4") && t[2].b[0]=='#' &&
+                eq(t[3].op,"mov") && eq(t[3].b,"r4") && !strncmp(t[3].a,"[0x",3)) {
+                bind(t+1,3,"r4","r6");
+                continue;
+            }
+        }
         if (has(opts,"shift-first") && is(t[0],"mov","r12","r4") &&
             eq(t[1].op,"shr") && eq(t[1].a,"r12")) {
             t[0]=t[1]; t[0].a="r4"; t[1]=ins("mov","r12","r4");
