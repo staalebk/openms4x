@@ -141,6 +141,26 @@ class Layout(unittest.TestCase):
             with self.assertRaises(ValueError):
                 x.checked('001', 'invalid', data, x.ms43_hashes.sha256(data))
 
+    def logger_trace(self, code):
+        # Number each temporary by the instruction that defines it. This
+        # preserves bit sources and data dependencies across register choices.
+        import re
+        definitions = {}
+        trace = []
+        pos = 0
+        while pos < len(code):
+            ins = c166.decode(code, pos)
+            self.assertTrue(ins.ok)
+            line = ins.text()
+            load = re.match(r'mov(?:b|bz)? rl?(\d+), (?:#|\[)', line)
+            if load:
+                definitions[load[1]] = pos
+            trace.append(re.sub(r'\b(rl?)(\d+)\b',
+                                lambda m: f'{m[1]}@{definitions[m[2]]}', line))
+            pos += ins.size
+        self.assertEqual(trace[-1], 'rets')
+        return trace
+
     def test_without_matching_hints(self):
         # A developer may delete the plans entirely.
         from unittest.mock import patch
@@ -154,7 +174,8 @@ class Layout(unittest.TestCase):
                 normal = x.compile_units(v, match=False)
                 entry = 0x4467E if v == '001' else 0x44686
                 self.assertEqual(len(normal[entry]), 610 if v == '001' else 630)
-                self.assertFalse(any('prefer_next' in file.read_text() for file in src.rglob('*.h')))
+                release = x.compile_units(v)[entry]
+                self.assertEqual(self.logger_trace(normal[entry]), self.logger_trace(release))
                 with patch.object(cc, 'ROOT', root), patch.object(blocks, 'ROOT', src / 'blocks'):
                     self.assertEqual(x.compile_units(v, match=False), normal)
 
