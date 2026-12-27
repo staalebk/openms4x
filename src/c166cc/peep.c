@@ -764,6 +764,7 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
     Lines LONG, OUT;
     extern int cc_ms43x_version;
     int wide_exit = cc_match_option(org, "wide-exit");
+    int wide_chain = cc_match_option(org, "wide-chain");
     int wide_guard = cc_match_option(org, "wide-guard");
     int i, nb = 0, uclim = F.UCLIM;
     typedef struct { int i, li; char kind[8], op[64], lab[64]; } Br;
@@ -876,7 +877,8 @@ char **cc_relax(char **lines, int n, int org, int *nout) {
         /* Keep the wider encoding where stock branches span code omitted
          * by the variant. Only forward jumps to the restore sequence qualify. */
         if (wide_guard && tpc > a && ss == 4 && e > 180) lim = -1;
-        if (wide_exit && tpc > a) {
+        if ((wide_exit || (wide_chain && i+1 < nb &&
+             !strcmp(brs[i+1].lab, brs[i].lab))) && tpc > a) {
             const char *to = first_insn_after_label(&OUT, brs[i].lab);
             if (to && strstr(to, ", [r0+]")) lim = -1;
         }

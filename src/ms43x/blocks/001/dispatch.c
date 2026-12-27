@@ -28,11 +28,6 @@ BLOCK(0x26A10, dispatch_26a10)
     build_log_packet();
 }
 
-BLOCK(0x2A244, dispatch_2a244)
-{
-    fn_4b31a();
-}
-
 BLOCK(0x2A3A8, select_threshold)
 {
     if (lv_n_lim_etc_mon) goto loc_2a3b2;

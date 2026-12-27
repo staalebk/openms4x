@@ -1,7 +1,6 @@
 /* Scheduler, diagnostics and call sites in the stock program. */
 #include "../abi.h"
 
-#define axis_x_byte(a, b, c) invoke(0x50060, a, b, c)
 #define blend() call(0x51850)
 #define cam_blend MEM8(0x8486)
 #define ds2_adapt_init_and_reset() call(0x407AA)
@@ -20,19 +19,16 @@
 #define lv_er_delay_st BIT(0xFD2A, 13)
 #define map_sched_rr() call(0x433D8)
 #define opst_puc BIT(0xFD2C, 12)
-#define ram_40120 MEM8(0x8120)
 #define ram_403C0 MEM8(0x83C0)
 #define ram_403C1 MEM8(0x83C1)
 #define ram_E402 MEM16(0xE402)
 #define ram_F910 MEM16(0xF910)
-#define ram_FC10 MEM8(0xFC10)
 #define reset_ignition_flags() call(0x2D442)
 #define rpm_crank_vars_reset() call(0x1279C)
 #define sa_diag() call(0x3DEB6)
 #define sa_pump_relay_cmd BIT(0xFDCE, 12)
 #define select_lambda_variant() call(0x16D8A)
 #define select_load_reference() call(0x16B94)
-#define tia MEM8(0x8432)
 #define torque_control() call(0x3FCCC)
 
 BLOCK(0x1029A, dispatch_1029a)
@@ -64,43 +60,6 @@ BLOCK(0x17F2E, dispatch_17f2e)
 BLOCK(0x1DB3E, dispatch_1db3e)
 {
     select_lambda_variant();
-}
-
-BLOCK(0x1F0B8, dispatch_1f0b8)
-{
-    return resume_long(0x1F3C6);
-}
-
-BLOCK(0x1F0C0, dispatch_1f0c0)
-{
-    return resume_long(0x1F3C6);
-}
-
-BLOCK(0x1F0C8, dispatch_1f0c8)
-{
-    if (flags.unequal) return resume_long(0x1F3C2);
-}
-
-BLOCK(0x1F13A, dispatch_1f13a)
-{
-    axis_x_byte(0x2673, 0x001D, (u16)tia);
-    r12 = 0x3EF4;
-    r13 = 0x001E;
-}
-
-BLOCK(0x1F3B0, dispatch_1f3b0)
-{
-    if (flags.at_most) return resume(0x1F412);
-    rl4 = ram_FC10;
-    if (rl4 > 2) return resume(0x1F412);
-    rl5 = 2;
-    ram_FC10 = rl5;
-    return resume(0x1F412);
-}
-
-BLOCK(0x1F3C2, dispatch_1f3c2)
-{
-    ram_40120 += ONES;
 }
 
 BLOCK(0x1F41A, dispatch_1f41a)

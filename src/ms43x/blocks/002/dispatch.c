@@ -121,11 +121,6 @@ BLOCK(0x29DEA, dispatch_29dea)
     update_warmup();
 }
 
-BLOCK(0x2A244, dispatch_2a244)
-{
-    fn_4b792();
-}
-
 BLOCK(0x2A3A8, select_threshold)
 {
     if (lv_n_lim_etc_mon) goto loc_2a3b2;

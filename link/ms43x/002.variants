@@ -1,4 +1,5 @@
 30000    30000   sys_init.c
 3D6EC    3D6EC   eeprom.c
+3E2BA    3E352   secondary_air.c
 3F044    3F044   scheduler.c
-45474    45C80   -
+45474    45C80   fuel.c

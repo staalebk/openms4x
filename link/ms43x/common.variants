@@ -1,5 +1,8 @@
 # 430069  MS43X  translation unit (- binds calls to an existing entry)
 1279C    1279C   hw_init.c
+16C0A    16C0A   sensors.c
+1F0AE    1F0AE   fuel.c
+2A1F2    2A1EA   fuel.c
 2BBB4    2BBB4   ignition.c
 2BE92    2BE92   util.c
 2C27C    2D442   util.c
@@ -30,4 +33,3 @@
 5F4F2    5F4F2   hw_init.c
 5F8AA    5F8A0   hw_init.c
 6387A    6387A   hw_init.c
-2A1F2    2A1EA   -

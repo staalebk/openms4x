@@ -232,7 +232,7 @@ char **cc_schedule(const char *name, char **lines, int *size) {
     for (int i=0; i<count; i++)
         if (eq(policies[i].symbol,name)) opts=policies[i].options;
     if (!opts || eq(opts," shared-return ") || eq(opts," local-returns ") ||
-        eq(opts," wide-exit ") || eq(opts," wide-guard ")) return lines;
+        eq(opts," wide-exit ") || eq(opts," wide-guard ") || eq(opts," wide-chain ")) return lines;
 
     /* Pad lookahead with empty instructions. Never inspect another function. */
     Ins *p=cc_alloc((*size+10)*sizeof *p);
@@ -278,6 +278,8 @@ char **cc_schedule(const char *name, char **lines, int *size) {
             label(t[2])) bind(t,2,t->a,"rl4");
         if (has(opts,"alt-store") && eq(t->op,"movb") && t->b[0]=='#' &&
             eq(t[1].op,"movb") && eq(t[1].b,t->a)) bind(t,2,t->a,"rl5");
+        if (has(opts,"push-result") && is(*t,"movbz","r5","rl4") &&
+            is(t[1],"mov","[-r0]","r5")) bind(t,2,"r5","r4");
         schedule_args(t,opts);
         spills(t,opts);
         if ((eq(t->op,"mov") || eq(t->op,"movb")) && eq(t->a,t->b)) continue;

@@ -2,3 +2,5 @@ f_3E162 caller-frame spill-byte
 f_444D6 caller-frame r9=r5 rl6=rl4 alt-store
 f_44576 caller-frame r9=r6 r8=r6 signed-first arg-order sink-save
 f_4B434 caller-frame r9=r4 spill-word args132
+f_45C80 args132 push-result
+f_3E352 wide-chain

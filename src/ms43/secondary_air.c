@@ -1130,7 +1130,9 @@ void sa_diag_release_ctrl(void) /* 430069: 0x3E2BA; name inferred */
 			v_40421 = v_40421 + 1;
 	} else
 		v_40421 = 0;
+#ifndef MS43X
 	if (!cfg_sa_diag_dis) {
+#endif
 		if (sa_diag_sched_rdy) {
 			if (sa_diag_state != 1) {
 				if (v_40421 <= c_t_n_diag_sa && maf_kgh <= c_maf_kgh_max_sa && !flag_vb_low_supply
@@ -1177,6 +1179,7 @@ void sa_diag_release_ctrl(void) /* 430069: 0x3E2BA; name inferred */
 			v_41148 = sum_afl_vls_sa_diag_2;
 			v_41144 = sa_flags;
 		}
+#ifndef MS43X
 	} else if (sa_diag_sched_rdy) {
 		if (flt_sa_valve_stage || v_40421 > c_t_n_diag_sa || maf_kgh > c_maf_kgh_max_sa || flag_vb_low_supply || state_sa_diag_err != 0) {
 			sa_diag_sched_rdy = 0;
@@ -1211,6 +1214,7 @@ void sa_diag_release_ctrl(void) /* 430069: 0x3E2BA; name inferred */
 			x_E3EE = c_t_dly_sa;
 		}
 	}
+#endif
 }
 
 

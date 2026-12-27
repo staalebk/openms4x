@@ -58,16 +58,6 @@ loc_16ba4:
     maf_kgh_diag = r4;
 }
 
-BLOCK(0x16C20, airflow_16c20)
-{
-    if (flags.unequal) return resume_long(0x16D68);
-}
-
-BLOCK(0x16C4C, airflow_16c4c)
-{
-    r14 = 0x4000;
-}
-
 BLOCK(0x3B50A, calculate_load)
 {
     save(r9);

@@ -2,3 +2,4 @@ f_444CC caller-frame r9=r5 rl6=rl4 alt-store
 f_4456C caller-frame r9=r6 r8=r6 signed-first arg-order sink-save
 f_44664 fold-sign
 f_4B434 caller-frame r9=r4 spill-word args231
+f_3E2BA wide-chain

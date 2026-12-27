@@ -40,7 +40,7 @@ def development_units(version, slots):
         units[start] = code.ljust(slots[start], b'\xff')
     # A switch can have 16-bit targets in the original code segment.
     # Keep these functions in place and check each public boundary.
-    for start, code in stock_units(version, match=False):
+    for start, code in stock_units(version, False):
         if not code or start in units:
             raise ValueError(f'duplicate or empty C unit at {start:05X}')
         if start in fixed:

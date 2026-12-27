@@ -1711,6 +1711,7 @@ void teg_model_update(void) /* 430069: 0x16C0A; name inferred */
 {
 	uint16 k, t;
 	if (sa_diag_b2_active || (sa_diag_b1_active && opst_idle) || sa_diag_state == 1) {
+#ifndef MS43X
 		if (c_conf_teg != 1) {
 #if SW_GEN < 430055
 			if (b37_FDBA_2) {
@@ -1725,8 +1726,13 @@ void teg_model_update(void) /* 430069: 0x16C0A; name inferred */
 				teg = v37_40538 < teg_down_mes_2 ? v37_40538 : teg_down_mes_2;
 #endif
 		} else
+#endif
 			teg = sub_u16_sat(teg_dew_acc_up_b1 < teg_dew_acc_up_b2 ? teg_dew_acc_up_b1 : teg_dew_acc_up_b2, 0x0842);
+#ifdef MS43X
+		maf_cyl = muldiv_u16_sat(maf, n_engine, 0x4000) >> 1;
+#else
 		maf_cyl = muldiv_u16_sat(maf, n_engine, 0x8000) >> 1;
+#endif
 		k = tab_curve_near_u16(c_6C2C2, vb);
 		saf_mdl_clc = mulfrac_u16(sub_u16_sat(tab_dcurve_w_u16((uint16)c_6C2CA, maf_cyl), k), (sint16)v_40097 * (sint16)v_40098);
 		if (sa_diag_state == 1)
