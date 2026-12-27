@@ -9,7 +9,7 @@ extern void ms43x_rev_limiter(void);     /* 430069: 0x2A3A8 */
 extern void sample_flex_fuel(void);      /* 430069: 0x441EC */
 extern void boost_tick(void);            /* 430069: 0x4430C */
 extern void build_log_packet(void);      /* 430069: 0x4467E */
-extern void ms43x_warmup_tables(void);   /* 430069: 0x4B31A */
+extern uint8 ms43x_warmup_tables(void);   /* 430069: 0x4B31A */
 extern void ms43x_wallfilm_init(void);   /* 430069: 0x4B394 */
 extern uint8 mil_warning(void);          /* 430069: 0x4B476 */
 extern uint8 ms43x_can_status(void);     /* 430069: 0x4B4B8 */

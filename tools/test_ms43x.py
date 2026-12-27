@@ -254,6 +254,16 @@ class Layout(unittest.TestCase):
             self.assertNotIn(0x360EA, release)
             self.assertEqual(len(release[0x3BB62]), 348)
             self.assertNotIn(0x3BBCE, release)
+            # Each build must generate its own dispatch table for the five
+            # temperature and load tasks, including the moved fourth slot.
+            for units in (release, development):
+                code = units[0x433D8]
+                self.assertEqual(len(code), 2294 if version == '001' else 2342)
+                table = units[0x6CEE2]
+                self.assertEqual(len(table), 10)
+                self.assertEqual(int.from_bytes(table[6:8], 'little'), 0x382E)
+                self.assertEqual(int.from_bytes(table[8:], 'little'),
+                                 0x3A56 if version == '001' else 0x3A86)
             self.assertEqual(len(release[0x6C8B0]), 12)
             self.assertEqual(len(release[0x6C6F0]), 16)
             # In both published images selector 6 goes to the gear-1 arm

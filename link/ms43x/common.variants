@@ -33,6 +33,7 @@
 40C1A    40C1A   fault_memory.c
 40DAC    40DAC   fault_memory.c
 40E7A    40E7A   fault_memory.c
+433D8    433D8   scheduler.c
 49700    49700   sys_init.c
 543F4    543F4   can_rx_service.c
 580AC    580AC   scheduler.c

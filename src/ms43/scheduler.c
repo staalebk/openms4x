@@ -33,6 +33,15 @@ extern uint8 sub_u8_sat(uint16 a, uint16 b);
 extern uint16 tab_curve_near_u16(uint16 t, uint8 x);
 extern sint16 mulfrac_s16(sint16 a, uint16 b);
 
+#if MS43X == 2
+extern sint8 v_s8_40483;
+#define injection_blend v_s8_40483
+extern uint16 lerp_u16_q5(uint16 a, uint16 b, sint16 f);
+#define ip_ti_pvs_tco_fac_e85__tco     (0x001E2200UL)
+#define ip_ti_fast_wf_thd_min_e85__tco (0x001E2208UL)
+#define ip_ti_slow_wf_thd_min_e85__tco (0x001E2210UL)
+#endif
+
 void map_sched_rr(void) /* 430069: 0x433D8; name inferred */
 {
     switch (v_4042D) {
@@ -112,6 +121,9 @@ void map_sched_rr(void) /* 430069: 0x433D8; name inferred */
         fac_tco_tqi = tab_curve_u8(ip_fac_tco_tqi__tco);
         break;
     case 2:
+#ifdef MS43X
+        sample_flex_fuel();
+#endif
         tab_axis_x_u8(ldp_n_dif_spi__isapwm_n_sp_add_s, n_dif_spi);
         v_41158 = (tab_curve_u8(ip_isapwm_n_sp_add_spi__n_dif_si) - OFS8_ZERO) << 5;
         tab_axis_x_u8(ldpm_tco_4, tco);
@@ -140,11 +152,17 @@ void map_sched_rr(void) /* 430069: 0x433D8; name inferred */
         break;
     case 3:
         if (lv_wup || opst_start || opst_stop) {
+#ifdef MS43X
+            /* Both releases return the idle value after updating both maps. */
+            if ((ms43x_warmup_tables() == 0 && opst_idle) ||
+#else
             tab_axis_x_u8(ldpm_tco_14, tco);
             tab_axis_y_u8(ldpm_tco_st_10, tco_st);
             ti_tco_wup = tab_map_u8(ip_ti_tco_wup__tco__tco_st);
             ti_tco_wup_is = tab_map_u8(ip_ti_tco_wup_is__tco__tco_st);
-            if ((opst_idle && ti_tco_wup_is == 0) || ((opst_part_load || opst_overrun || opst_puc) && ti_tco_wup == 0))
+            if ((opst_idle && ti_tco_wup_is == 0) ||
+#endif
+                ((opst_part_load || opst_overrun || opst_puc) && ti_tco_wup == 0))
                 lv_wup = 0;
         }
         if (lv_ti_ch || opst_start || opst_stop) {
@@ -168,15 +186,29 @@ void map_sched_rr(void) /* 430069: 0x433D8; name inferred */
             tab_axis_y_u16(ldp_ti_ad_fac_mmv, ti_ad_fac_2);
             BANK_B(1).ti_ad_fac_fac = tab_map_u8(ip_ti_ad_fac_fac__tco__ti_ad_fac);
         }
+#if MS43X != 2
         tab_axis_x_u8(ldp_tco__fac_ti_cat_var, tco);
         fac_ti_cat_var = tab_curve_u8(ip_fac_ti_cat_var__tco);
+#endif
         tab_axis_x_u8(ldpm_tco_10, tco);
+#if MS43X == 2
+        ti_pvs_tco_fac = lerp_u8_q5(tab_curve_u8(ip_ti_pvs_tco_fac_e85__tco),
+            tab_curve_u8(ip_ti_pvs_tco_fac__tco), injection_blend);
+#else
         ti_pvs_tco_fac = tab_curve_u8(ip_ti_pvs_tco_fac__tco);
+#endif
         tab_axis_x_u8(ldpm_tco_3, tco);
         ti_lgrd_ast = tab_curve_u16(ip_ti_lgrd_ast__tco);
         tab_axis_x_u8(ldpm_tco_18, tco);
+#if MS43X == 2
+        ti_fast_wf_thd_min = lerp_u16_q5(tab_curve_u16(ip_ti_fast_wf_thd_min_e85__tco),
+            tab_curve_u16(ip_ti_fast_wf_thd_min__tco), injection_blend);
+        ti_slow_wf_thd_min = lerp_u16_q5(tab_curve_u16(ip_ti_slow_wf_thd_min_e85__tco),
+            tab_curve_u16(ip_ti_slow_wf_thd_min__tco), injection_blend);
+#else
         ti_fast_wf_thd_min = tab_curve_u16(ip_ti_fast_wf_thd_min__tco);
         ti_slow_wf_thd_min = tab_curve_u16(ip_ti_slow_wf_thd_min__tco);
+#endif
         tab_axis_x_u8(ldp_tia_ip_fac_ron_ad_max, tia);
         tab_axis_y_u8(ldp_tco_ip_fac_ron_ad_max, tco);
         fac_ron_ad_max = tab_map_u8(ip_fac_ron_ad_max__tia__tco);
@@ -220,10 +252,12 @@ void map_sched_rr(void) /* 430069: 0x433D8; name inferred */
         tmag = tab_map_u8(ip_tmag__toil__tco);
         tab_axis_x_u8(ldpm_tco_17, tco);
         tab_axis_y_u8(ldpm_tco_st_4, tco_st);
+#ifndef MS43X
         v_40207 = tab_map_u8(ip_fac_cam_sp_in_is__tco__tco_st) - OFS8_ZERO;
         v_40209 = tab_map_u8(ip_fac_cam_sp_in_pl__tco__tco_st) - OFS8_ZERO;
         v_40206 = tab_map_u8(ip_fac_cam_sp_ex_is__tco__tco_st) - OFS8_ZERO;
         v_40208 = tab_map_u8(ip_fac_cam_sp_ex_pl__tco__tco_st) - OFS8_ZERO;
+#endif
         v_4020A = tab_map_u8(ip_fac_is_ivvt__tco__tco_st) - OFS8_ZERO;
         v_4020B = tab_map_u8(ip_fac_pl_ivvt__tco__tco_st) - OFS8_ZERO;
         tab_axis_x_u8(ldpm_toil_2, toil);

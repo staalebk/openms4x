@@ -276,6 +276,27 @@ static void share_tails(Lines *l) {
     }
 }
 
+/* A nonvolatile bit and a byte return value form a conjunction. Keep
+ * the call unconditional, but test the bit before comparing its result.
+ * Require a fall-through false edge and a separate true destination. */
+static void guard_result(Lines *l) {
+    for (int i = 1; i + 3 < l->n; ++i) {
+        char text[256], kind[8], op[64], skip[64], bit[64], yes[64];
+        if (strncmp(strip_copy(l->s[i-1], text, sizeof text), "calls ", 6) ||
+            strcmp(strip_copy(l->s[i], text, sizeof text), "cmpb rl4, #0")) continue;
+        if (!parse_br(strip_copy(l->s[i+1], text, sizeof text), kind, op, skip) ||
+            strcmp(kind, "jmpr") || strcmp(op, "cc_NE") ||
+            strcmp(l->s[i+3], cc_strf("%s:", skip))) continue;
+        if (!parse_br(strip_copy(l->s[i+2], text, sizeof text), kind, bit, yes) ||
+            strcmp(kind, "jb") || !strcmp(yes, skip)) continue;
+        free(l->s[i+1]);
+        free(l->s[i+2]);
+        l->s[i+1] = l->s[i];
+        l->s[i] = sdupf("    jnb %s, %s", bit, skip);
+        l->s[i+2] = sdupf("    jmpr cc_EQ, %s", yes);
+    }
+}
+
 char **cc_peephole(char **lines, int *n, int org) {
     int local_returns = cc_match_option(org, "local-returns");
     int keep_return = cc_match_option(org, "shared-return");
@@ -535,6 +556,7 @@ char **cc_peephole(char **lines, int *n, int org) {
         }
         if (!changed) break;
     }
+    if (cc_match_option(org, "guard-result")) guard_result(&L);
     *n = L.n;
     return L.s;
 }
