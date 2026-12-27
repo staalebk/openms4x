@@ -26,7 +26,7 @@ extern volatile u8 *data_byte(u16 address);
 #define MEM16(a) (data_word(a)->word)
 #define MEM8(a) (*data_byte(a))
 #define BIT(a, n) (data_word(a)->b##n)
-#define BLOCK(address, name) void name(void)
+#define BLOCK(address, name) void block_##name(void)
 #define r0 bank[0].word
 #define rl0 bank[0].low
 #define r1 bank[1].word

@@ -52,8 +52,7 @@ class Layout(unittest.TestCase):
         offset = 0
         with (x.ROOT / 'images' / tag / 'local.tsv').open() as stream:
             for row in csv.DictReader(stream, delimiter='\t'):
-                if tag == 'MS43X001':
-                    self.assertNotIn(row['stock_class'], ('C:list', 'C:ramcode', 'C:outside_list'), row)
+                self.assertNotIn(row['stock_class'], ('C:list', 'C:ramcode', 'C:outside_list'), row)
                 self.assertEqual(offset, int(row['local_offset'], 16))
                 start, size = int(row['offset'], 16), int(row['bytes'])
                 self.assertEqual(image[start:start + size], data[offset:offset + size])
