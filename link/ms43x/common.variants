@@ -48,4 +48,5 @@
 5F3D2    5F3D2   hw_init.c
 5F4F2    5F4F2   hw_init.c
 5F8AA    5F8A0   hw_init.c
+60090    60090   main_loop.c
 6387A    6387A   hw_init.c

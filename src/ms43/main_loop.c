@@ -8,6 +8,7 @@
  */
 #include "ms43.h"
 #include "globals.h"
+#include "ms43x.h"
 
 typedef void (*sched_fn_t)(void);
 
@@ -48,7 +49,11 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
             ENQ_HI(TASKQ_CODE_33);
             if (b_FD34_9) {
                 if (b_FD34_0)
+#ifdef MS43X
+                    ms43x_startup_flags();
+#else
                     immo_main();
+#endif
                 adc_mux_sample_update();
             }
             for (i = 0; i < 2; i++) {
@@ -94,10 +99,12 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
                 ENQ_HI(TASKQ_CODE_34);
                 ENQ_MID(TASKQ_CODE_2D);
                 if (b_FD34_9) {
+#if MS43X != 2
                     if (b_FD6E_1)
                         cal_blk_chk_bank0();
                     else if (b_FD1C_5)
                         can_ch6_pend_set();
+#endif
                     ENQ_MID(5);
                     ENQ_HI(0x19);
                     ENQ_MID(TASKQ_CODE_36);
@@ -110,6 +117,7 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
                         ENQ_MID(0x28);
                     ENQ_MID(0x29);
                     task_ring_push_2e();
+#if MS43X != 2
                     if (!b_FD7A_5) {
                         if (b_FD6E_1)
                             cal_blk_chk_next_slot();
@@ -118,6 +126,7 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
                             fv_41CEA = (uint8)((uint16)(++fv_41CEA) % 6);
                         }
                     }
+#endif
                     ENQ_MID(0x1B);
                     iga_puc_limit();
                     if (!b_FD96_10 && (main_loop_tick & 1) == 1)
@@ -127,8 +136,10 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
                         x_E3BA = x_E5FE;
                     }
                 }
+#if MS43X != 2
                 if (!b_FD6E_1 && b_FD1C_5)
                     ENQ_HI(TASKQ_CODE_37);
+#endif
                 for (i = 0; i < 0x13; i++) {
                     n = x_E39E[i];
                     if (n != 0) {
@@ -147,10 +158,12 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
                 sched_idle_scaled_neg = -f_5135C(sched_idle_count, 0x4D32);
                 sched_idle_count = 0;
                 if (b_FD34_9) {
+#if MS43X != 2
                     if (b_FD6E_1)
                         cal_blk_chk_bank1();
                     else if (b_FD1C_5)
                         can_tx_service_poll();
+#endif
                     if (!b_FD2C_7 && !b_FD2C_8 && t_ast < 0xFFFF)
                         t_ast++;
                     ENQ_LO(2);
@@ -162,7 +175,9 @@ void task_dispatcher_loop(void) /* 430069: 0x60090; name inferred */
                     if (c37_70A48 == 2 && !b37_FD4A_8 && b37_FD4A_12)
                         ENQ_MID(0x2A);
 #endif
+#ifndef MS43X
                     immo_run_check();
+#endif
                 }
                 for (i = 0; i < MAIN_LOOP_COUNT_26; i++) {
                     n = x_u16_arr_E3C4[i];

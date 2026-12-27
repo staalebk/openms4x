@@ -5,6 +5,7 @@
 extern void sample_average(void);        /* 430069: 0x16B3A */
 extern void select_load_reference(void); /* 430069: 0x16B94 */
 extern void select_lambda_variant(void); /* 430069: 0x16D8A */
+extern void ms43x_startup_flags(void);   /* 430069: 0x1F41A */
 extern void ms43x_rev_limiter(void);     /* 430069: 0x2A3A8 */
 extern void sample_flex_fuel(void);      /* 430069: 0x441EC */
 extern void boost_tick(void);            /* 430069: 0x4430C */
