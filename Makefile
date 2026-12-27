@@ -67,3 +67,22 @@ carve:
 
 carve-check: c166cc extract
 	$(PY) tools/ms43_carve.py check --link
+
+# MS43X is based on the 430069 C layout regardless of the stock SW_VERSION.
+MS43X_REPO ?= ../MS43X-Custom-Firmware
+MS43X_VERSIONS := 001
+MS43X_TARGETS := $(addprefix ms43x,$(MS43X_VERSIONS))
+.PHONY: ms43x-base $(MS43X_TARGETS) $(addsuffix -rebuild,$(MS43X_TARGETS))
+
+ms43x-base: c166cc
+	SW_VERSION=430069 $(PY) tools/ms43x_base.py
+
+$(MS43X_TARGETS): ms43x%: ms43x-base
+	SW_VERSION=430069 $(PY) tools/ms43x.py $* --repo "$(MS43X_REPO)"
+
+$(addsuffix -rebuild,$(MS43X_TARGETS)): ms43x%-rebuild: ms43x-base
+	SW_VERSION=430069 $(PY) tools/ms43x.py $* --rebuild
+
+.PHONY: test-ms43x
+test-ms43x: ms43x-base
+	SW_VERSION=430069 MS43X_REPO="$(MS43X_REPO)" $(PY) tools/test_ms43x.py

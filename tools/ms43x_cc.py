@@ -1,0 +1,136 @@
+"""Compile the MS43X C units at fixed addresses, independently of any ROM.
+
+c166cc normally follows the stock TASKING ABI. These routines use a different
+scratch register convention. Specialize its symbolic output before final
+branch layout, using the same C166 encoder as the stock linker. No release
+listing or binary is an input to this module.
+"""
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import ccunits
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'third-party/therudywolf-MS4X/tools'))
+import c166
+
+
+def torque(lines):
+    # Local scratch lifetimes are a load followed by a compare or a store.
+    # RL5 holds speed or cruise state, RL4 the pedal, R6 the delay.
+    for i, line in enumerate(lines):
+        load = re.fullmatch(r'movb (rl\d), \[(0x847F|0x80B6|0xE0FF)\]', line)
+        if load:
+            old = load[1]
+            reg = 'rl4' if load[2] == '0xE0FF' else 'rl5'
+            lines[i] = line.replace(old, reg)
+            if lines[i + 1].startswith('cmpb ' + old + ','):
+                lines[i + 1] = lines[i + 1].replace(old, reg)
+        if line == 'mov [0xE3B0], r4' and lines[i - 1].startswith('mov r4, #'):
+            lines[i - 1] = lines[i - 1].replace('r4', 'r6')
+            lines[i] = line.replace('r4', 'r6')
+    return lines
+
+
+def sign_test(text):
+    # Fold (a - b) & 0x8000 into a compare and a branch on N. In
+    # particular this is not a signed less-than test on overflow.
+    def fold(m):
+        cond = 'N' if m[3] == 'NE' else 'NN'
+        return f'cmp {m[1]}, {m[2]}\njmpr cc_{cond}, '
+    return re.sub(r'mov r4, (r12)\nsub r4, (\[0x\w+\])\nand r4, #0x8000\njmpr cc_(NE|EQ), ',
+                  fold, text)
+
+
+def controller(lines):
+    # The pilot/result share R4. R6 survives the table lookups. Schedule
+    # the previous-pilot store after reading the old value, before the call
+    # destroys the result register. All addresses come from the C unit.
+    text = '\n'.join(lines)
+    text = re.sub(r'^mov (?:\[-r0\], r[789]|r[789], \[r0\+\])\n', '', text, flags=re.M)
+    text = re.sub(r'(_G_enabled:\n)movb rl4, \[0x\w+\]\n', r'\1', text)
+    text = re.sub(r'mov r12, r7\n(mov r13, .+)\n(calls .+)\nmov r8, r4\n(mov .+, r7)',
+                  r'\1\nmov r12, r7\n\3\n\2\nmov r8, r4', text)
+    text = re.sub(r'\br[79]\b', 'r4', text).replace('r8', 'r6')
+    text = text.replace('mov r4, r4\n', '').replace(', #0\njmpa', ', #0x0000\njmpa')
+    # The store already sets N. The nonnegative arm still has the result.
+    text = re.sub(r'cmp r4, #0\njmpr cc_SGE, (_L\d+)\nneg r4\njmpr cc_UC, (_K\d+)\n'
+                  r'\1:\nmov r4, \[(0x\w+)\]\n\2:', r'jmpr cc_NN, \2\nneg r4\n\2:', text)
+    text = text.replace('cmp r5, #0\njmpr cc_SLT, _G_steady', 'jmpr cc_N, _G_steady')
+    text = text.replace('sub r5, [0x1326]\nand r5, #0x8000\njmpr cc_NE',
+                        'cmp r5, [0x1326]\njmpr cc_N')
+    text = re.sub(r'\br5\b', 'r4', text)
+    # Keep the gradient in the scratch register across the axis calls.
+    text = re.sub(r'(mov (\[0x9CFE\]), r4)\n(.*?)mov r13, \2',
+                  r'\1\nmov r6, r4\n\3mov r13, r6', text, flags=re.S)
+    return text.replace('mov r12, #0\n', 'mov r12, #0x0000\n').splitlines()
+
+
+def leaf(text):
+    """Strip the stock callee-save frame where the caller owns scratch registers."""
+    return re.sub(r'^mov (?:\[-r0\], r[6789]|r[6789], \[r0\+\])\n', '', text, flags=re.M)
+
+
+def fuel(text):
+    # The injection calculation keeps the ratio in R4 and spills flow
+    # to the stack across the second blend. Order the three blend inputs.
+    text = leaf(text).replace('mov r9, r4\n', '')
+    text = re.sub(r'(mov\w* r12, .+)\n(mov\w* r13, .+)\n(movbs r14, .+)',
+                  r'\2\n\3\n\1', text)
+    text = re.sub(r'(mov r12, .+)\nmov r13, r9', r'mov r13, r4\n\1', text)
+    return (text.replace('mov r8, r4', 'mov [-r0], r4')
+            .replace('mov r12, r8', 'mov r12, [r0+]')
+            .replace('mov r14, #10', 'mov r14, #0x000A'))
+
+
+def overboost(text):
+    # R5 holds hysteresis across the second lookup. Preserve the limit
+    # in RL4 until both sample comparisons have consumed it.
+    text = leaf(text).replace('r9', 'r5').replace('movb rl6, rl4\n', '')
+    text = text.replace('rl6', 'rl4')
+    return re.sub(r'movb rl4, (#0x3F)\nmovb (\[0x8479\]), rl4',
+                  r'movb rl5, \1\nmovb \2, rl5', text)
+
+
+def mil(text):
+    # Hold the configuration mask across the first test. Keep the short
+    # branch through the local join, as in the hand-scheduled release.
+    text = text.replace('mov r4, [0x07D0]', 'mov r5, [0x07D0]')
+    text = text.replace('and r4, [0x07D0]\njmpr cc_EQ, _G_done',
+                        'and r4, r5\njmpr cc_EQ, _L1')
+    return text.replace('mov r4, #0xFFFC\nand [0xFDFA], r4',
+                        'mov r5, #0xFFFC\nand [0xFDFA], r5')
+
+
+def compile_units(version):
+    path = ROOT / 'src/ms43x'
+    units = []
+    for directory in ('common', version):
+        cc = subprocess.run([ccunits.CC, '--units', path / directory], cwd=ROOT,
+                            check=True, stdout=subprocess.PIPE, text=True)
+        units.extend(ccunits.parse_units(cc.stdout))
+    expected = {0x3FCCC: 38, 0x3FCF2: 82, 0x3FD44: 96, 0x3FDA4: 90,
+                0x4430C: 18, 0x4431E: 430, 0x44664: 26,
+                0x4B434: 66, 0x444CC: 160, 0x4B476: 66}
+    result = {}
+    for unit in units:
+        addr = unit['off']
+        if unit['status'] != 'OK' or unit['lang'] != 'C' or addr in result:
+            raise ValueError(f"{unit['file']}: {unit['status']} {unit['err']} at {addr:05X}")
+        lines = [line.strip() for line in unit['lines']]
+        if addr in (0x3FCF2, 0x3FD44, 0x3FDA4):
+            lines = torque(lines)
+        elif addr == 0x4431E:
+            lines = controller(lines)
+        elif addr == 0x44664:
+            lines = sign_test('\n'.join(lines)).splitlines()
+        elif addr in (0x4B434, 0x444CC, 0x4B476):
+            lower = {0x4B434: fuel, 0x444CC: overboost, 0x4B476: mil}[addr]
+            lines = lower('\n'.join(lines)).splitlines()
+        result[addr] = b''.join(c166.assemble(lines, addr).values())
+    sizes = {addr: len(code) for addr, code in result.items()}
+    if sizes != expected:
+        raise ValueError(f'Unexpected MS43X C unit layout: {sizes}')
+    return result
