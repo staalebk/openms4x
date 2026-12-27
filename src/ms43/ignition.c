@@ -1087,6 +1087,12 @@ void knk_ron_ad(void) /* 430069: 0x35B78; name inferred */
 }
 
 
+#ifdef MS43X
+extern bit b_FDFA_0, b_FDFA_1;
+#define knk_dec_1_seen b_FDFA_0
+#define knk_dec_2_seen b_FDFA_1
+#endif
+
 /* Declarations for ign_angle_main_calc (430069: 0x35C84-0x369D9; 430037: f37_38D2E 0x38D2E-0x399C9) */
 extern uint8 n_32; /* 430069: 0x4007F */
 extern uint8 tco; /* 430069: 0x40433 */
@@ -1292,10 +1298,17 @@ void ign_angle_main_calc(void) /* 430069: 0x35C84 */
             if (knks_by_firing_order[c] >= d) {
                 v_40C1E |= c_6CA84[c];
                 v_40C1E |= c_6CA72[c];
-                if (knks_by_firing_order[c] > mul_u16_q15_sat(d, (uint16)v_40438 << 8))
+                if (knks_by_firing_order[c] > mul_u16_q15_sat(d, (uint16)v_40438 << 8)) {
+#ifdef MS43X
+                    knk_dec_2_seen = 1;
+#endif
                     v = add_u16_s16_sat(v, v_403C1);
-                else
+                } else {
+#ifdef MS43X
+                    knk_dec_1_seen = 1;
+#endif
                     v = add_u16_s16_sat(v, v_403C0);
+                }
             } else {
                 v_40C1E &= c_6CA90[c];
                 if (!lv_tra_iga && !lv_tqr_iga_act) {

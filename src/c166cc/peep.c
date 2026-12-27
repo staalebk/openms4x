@@ -248,23 +248,29 @@ static void scoped_markers(Lines *L) {
     }
 }
 
-/* Both paths of a diamond store the same result to the same locations.
- * Route the first path through the second set of stores, preserving their
- * order and the input register. Never move a label or share a prefix. */
-static void share_stores(Lines *l) {
+/* In a two-arm conditional, share identical final stores or a call and
+ * its result move. The first arm branches to the common suffix in the
+ * second arm. Keep the argument loads on their original paths. */
+static void share_tails(Lines *l) {
     for (int i = 2; i + 5 < l->n; i++) {
         char br[128], kind[8], op[64], join[64], first[128], second[128];
         strip_copy(l->s[i], br, sizeof br);
         if (!parse_br(br, kind, op, join) || strcmp(kind,"jmpr") || strcmp(op,"cc_UC"))
             continue;
-        if (!ends_colon(l->s[i+1]) || strcmp(l->s[i+5], cc_strf("%s:", join)) ||
-            strcmp(l->s[i-2], l->s[i+3]) || strcmp(l->s[i-1], l->s[i+4])) continue;
+        if (!ends_colon(l->s[i+1])) continue;
         strip_copy(l->s[i-2], first, sizeof first);
         strip_copy(l->s[i-1], second, sizeof second);
-        if (strncmp(first, "movb [0x", 8) || strncmp(second, "movb [0x", 8)) continue;
+        int tail;
+        if (!strncmp(first, "movb [0x", 8) && !strncmp(second, "movb [0x", 8))
+            tail = i + 3;
+        else if (!strncmp(first, "calls ", 6) && !strncmp(second, "mov r", 5))
+            tail = i + 5;
+        else continue;
+        if (tail + 2 >= l->n || strcmp(l->s[tail+2], cc_strf("%s:", join)) ||
+            strcmp(l->s[i-2], l->s[tail]) || strcmp(l->s[i-1], l->s[tail+1])) continue;
         free(l->s[i]);
-        l->s[i] = sdupf("    jmpr cc_UC, _Stores%d", i);
-        lines_ins(l, i+3, sdupf("_Stores%d:", i));
+        l->s[i] = sdupf("    jmpr cc_UC, _Tail%d", i);
+        lines_ins(l, tail, sdupf("_Tail%d:", i));
         lines_del(l, i-2);
         lines_del(l, i-2);
     }
@@ -279,7 +285,7 @@ char **cc_peephole(char **lines, int *n, int org) {
     lines_copy(&L, lines, *n);
     scoped_markers(&L);
     extern int cc_ms43x_version;
-    if (cc_ms43x_version) share_stores(&L);
+    if (cc_ms43x_version) share_tails(&L);
     for (;;) {
         int changed = 0, i;
         if (++guard > 5000) {
