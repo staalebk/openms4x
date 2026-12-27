@@ -245,6 +245,10 @@ class Layout(unittest.TestCase):
                     # Development emits continuous code without matching gaps.
                     code = development[start]
                     self.check_branches(bytes(start) + code, start, len(code))
+            self.assertEqual(len(release[0x10000]), 3854)
+            self.assertEqual(len(release[0x170A4]), 6088)
+            self.assertEqual(len(release[0x60090]), 2348 if version == '001' else 2188)
+            self.assertNotIn(0x600D8, release)
             self.assertEqual(len(release[0x2BE92]), 1010)
             self.assertNotIn(0x2BEC8, release)
             self.assertEqual(len(release[0x2C2AE]), 4484)
@@ -280,6 +284,8 @@ class Layout(unittest.TestCase):
 
     def test_distinct_versions(self):
         first, second = (x.compile_units(v) for v in x.VERSIONS)
+        self.assertEqual(first[0x1F41A], second[0x1F41A])
+        self.assertNotEqual(first[0x2A3A8], second[0x2A3A8])
         for addr in (0x3FCCC, 0x3FCF2, 0x3FD44, 0x3FDA4):
             self.assertEqual(first[addr], second[addr])
         for addr in (0x4430C, 0x4431E, 0x4B434, 0x4B476):

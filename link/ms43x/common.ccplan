@@ -26,3 +26,4 @@ f_35C84 gap=36106:2n
 f_3BB62 keep-jumps shared-return cases=0,1
 f_433D8 guard-result
 f_10000 reload-byte
+f_2A3A8 tail-call join-return [0xE3B0]=r6

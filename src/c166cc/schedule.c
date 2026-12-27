@@ -282,6 +282,12 @@ char **cc_schedule(const char *name, char **lines, int *size) {
         if (has(opts,"fold-sign")) fold_sign(t);
         if (has(opts,"cache-mask")) mask_cache(t,j,p);
         if (has(opts,"sink-save")) sink_save(t);
+        /* A direct far call immediately followed by a far return can
+         * pass the caller's return address on to the callee. */
+        if (has(opts,"tail-call") && eq(t->op,"calls") && eq(t[1].op,"rets")) {
+            t->op="jmps";
+            t[1]=none;
+        }
         if (has(opts,"join-return") && eq(t->op,"rets") && label(t[1]) && label(p[n-2]))
             *t=ins("jmpr","cc_UC",cc_strndup(p[n-2].op,strlen(p[n-2].op)-1));
         if (has(opts,"shift-first") && is(t[0],"mov","r12","r4") &&
