@@ -162,6 +162,24 @@ def sample(text):
     return text.replace('rets\n_L1:', 'jmpr cc_UC, _L2\n_L1:')
 
 
+def ratio(text):
+    # Fuse the unsigned high-word guard and the long quotient into DIVLU.
+    # Only valid for the exact def-use chain produced by c166cc here.
+    pattern = (r'mov \[-r0\], r9\nmov \[-r0\], r8\nmov r4, (r\d+)\nmulu (r\d+), r4\n'
+               r'mov r13, \[0xFE0C\]\nmov r12, \[0xFE0E\]\nmov r8, r12\nmov r9, r13\n'
+               r'mov r4, r8\nmov r5, r9\nmov r4, r5\nmov r5, \[0xFF1C\]\n'
+               r'mov r10, (r\d+)\nmov r11, #0\nsub r4, r10\nsubc r5, r11\n'
+               r'jmpr cc_ULT, _L1\n(mov r4, #\w+)\njmpr cc_UC, _L2\n_L1:\n'
+               r'mov r4, r8\nmov r5, r9\nmov r10, \3\nmov r11, #0\n'
+               r'calls 0x0B:0xFC48\n_L2:\nmov r8, \[r0\+\]\nmov r9, \[r0\+\]\nrets')
+    match = re.fullmatch(pattern, text)
+    if not match:
+        raise ValueError('unrecognised saturating division')
+    b, a, divisor, limit = match.groups()
+    return (f'mulu {a}, {b}\ndivlu {divisor}\njmpr cc_V, overflow\n'
+            f'mov r4, [0xFE0E]\nrets\noverflow:\n{limit}\nrets')
+
+
 def compile_units(version):
     path = ROOT / 'src/ms43x'
     units = []
@@ -177,7 +195,8 @@ def compile_units(version):
     }[version])
     extra = {}
     if version == '001':
-        extra = {0x441EC: (288, flex), 0x16B3A: (72, sample),
+        extra = {0x16D8A: (196, lambda t: leaf(t).replace('rl6', 'rl4')),
+                 0x16B82: (18, ratio), 0x441EC: (288, flex), 0x16B3A: (72, sample),
                  0x3BCEC: (32, rpm_offset), 0x4461A: (22, saturated_add),
                  0x44630: (52, scale_product), 0x4456C: (172, boost_target)}
     expected.update({a: n for a, (n, _) in extra.items()})
