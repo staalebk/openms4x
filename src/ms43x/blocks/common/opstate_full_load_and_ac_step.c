@@ -1,4 +1,4 @@
-/* Injection blending, correction and record I/O. */
+/* Fixed entries for opstate_full_load_and_ac_step. */
 #include "../abi.h"
 
 #define c_lam_mv_dif_cp_fl MEM16(0x0712)
@@ -14,7 +14,7 @@
 #define afr_target MEM8(0x91B9)
 #define ti_fl MEM16(0x91A0)
 
-BLOCK(0x3D3E2, fuel_3d3e2)
+BLOCK(0x3D3E2, opstate_full_load_and_ac_step_3d3e2)
 {
     r12 = 0x17C6;
 }

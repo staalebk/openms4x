@@ -170,6 +170,39 @@ class Layout(unittest.TestCase):
                 offset += size
         self.assertEqual(offset, len(data))
 
+    def test_original_functions(self):
+        from ms43x_variants import layout, stock_units
+
+        for version in x.VERSIONS:
+            functions, bindings = layout(version)
+            release = dict(stock_units(version, True))
+            development = dict(stock_units(version, False))
+            self.assertEqual(release.keys(), development.keys())
+            for name, owner in functions.items():
+                start = bindings[name]
+                with self.subTest(version=version, owner=owner, name=name):
+                    self.assertIn(start, release)
+                    # Development emits continuous code without matching gaps.
+                    code = development[start]
+                    self.check_branches(bytes(start) + code, start, len(code))
+            self.assertEqual(len(release[0x2BE92]), 1010)
+            self.assertNotIn(0x2BEC8, release)
+            self.assertEqual(len(release[0x2C2AE]), 4484)
+            self.assertEqual(len(release[0x32C92]), 7194)
+            self.assertEqual(len(release[0x6C8B0]), 12)
+            self.assertEqual(len(release[0x6C6F0]), 16)
+            # In both published images selector 6 goes to the gear-1 arm
+            # while selector 7 shares the default. Stock shares 5 and 6.
+            for units in (release, development):
+                table = units[0x6C6F0]
+                self.assertNotEqual(table[10:12], table[12:14])
+                self.assertNotEqual(table[12:14], table[14:16])
+            if version == '002':
+                self.assertEqual(len(release[0x45C80]), 2282)
+                self.assertEqual(len(release[0x32C92]) - len(development[0x32C92]), 150)
+            else:
+                self.assertNotIn(0x45C80, release)
+
     def test_distinct_versions(self):
         first, second = (x.compile_units(v) for v in x.VERSIONS)
         for addr in (0x3FCCC, 0x3FCF2, 0x3FD44, 0x3FDA4):

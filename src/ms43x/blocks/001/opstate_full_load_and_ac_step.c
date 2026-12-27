@@ -1,4 +1,4 @@
-/* Injection blending, correction and record I/O. */
+/* Fixed entries for opstate_full_load_and_ac_step. */
 #include "../abi.h"
 
 #define ac_delay() call(0x1D254)
@@ -21,12 +21,12 @@
 #define rpm MEM16(0xE0E4)
 #define table_byte(a, b) invoke(0x5029A, a, b)
 
-BLOCK(0x3D3B6, fuel_3d3b6)
+BLOCK(0x3D3B6, opstate_full_load_and_ac_step_3d3b6)
 {
     return resume_long(0x3D476);
 }
 
-BLOCK(0x3D3D6, fuel_3d3d6)
+BLOCK(0x3D3D6, opstate_full_load_and_ac_step_3d3d6)
 {
     compare8(rl4, maf_high);
 }
