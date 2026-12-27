@@ -107,6 +107,50 @@ def mil(text):
                         'mov r5, #0xFFFC\nand [0xFDFA], r5')
 
 
+def rpm_offset(text):
+    return text.replace('mov r4, r14\n', '').replace('r14', 'r4')
+
+
+def saturated_add(text):
+    # Fold the XOR overflow idiom to the V flag from ADD, with the
+    # ordinary result on the fall-through path. N selects the saturation.
+    test = ('mov r14, r12\nadd r14, r13\nxor r12, r14\nxor r13, r14\n'
+            'and r12, r13\ncmp r12, #0\njmpr cc_SGE, _L1\n'
+            'cmp r14, #0\njmpr cc_SGE, _L2\n')
+    if not text.startswith(test):
+        raise ValueError('unexpected signed overflow expression')
+    positive, negative, normal = re.split(r'_L[12]:\n', text[len(test):])
+    return ('add r12, r13\njmpr cc_V, overflow\n' + normal.replace('r14', 'r12')
+            + '\noverflow:\njmpr cc_N, positive\n' + negative + 'positive:\n' + positive)
+
+
+def scale_product(text):
+    # Keep the 32-bit product live in MDH:MDL. Reload halves on demand,
+    # coalesce the magnitude/result into R12, and branch on MOV's N flag.
+    text = leaf(text)
+    high, low = re.findall(r'mov r1[23], (\[0xFE0[CE]\])', text)
+    text = re.sub(r'^mov r4, r13\nmul r12, r4\n.*?and r4, ',
+                  f'mul r12, r13\nmov r12, {high}\njmpr cc_NN, magnitude\n'
+                  'neg r12\nmagnitude:\nand r12, ', text, flags=re.S)
+    text = text.replace('cmp r9, #0\njmpr cc_SGE', f'mov r12, {high}\njmpr cc_NN')
+    text = text.replace('mov r4, r9', f'mov r4, {high}\nmov r5, {low}').replace('mov r5, r8\n', '')
+    return text.replace('r4', 'r12').replace('r5', 'r13').replace('rets', 'mov r4, r12\nrets')
+
+
+def boost_target(text):
+    # Both table results live across calls in R6. Delay saving the
+    # scaled pressure until the optional button correction is taken.
+    text = leaf(text).replace('r9', 'r6').replace('r8', 'r6')
+    text = re.sub(r'(mov r1[23], r6)\n(movbs r14, .+)', r'\2\n\1', text)
+    text = text.replace('mov r13, r4\nmov r12, r6\ncalls', 'mov r12, r6\nmov r13, r4\ncalls')
+    text = text.replace('mov r6, r4\njb', 'jb')
+    text = text.replace('movb rl4, [0x80B6]\ncmpb rl4, #4', 'movb rl5, [0x80B6]\ncmpb rl5, #4')
+    text = text.replace('jmpr cc_NE, _G_store', 'jmpr cc_NE, _G_store\nmov r6, r4')
+    text = text.replace('mov r13, r4\nshl r13, #8\nmov r12, r6',
+                        'shl r4, #8\nmov r12, r6\nmov r13, r4')
+    return re.sub(r'mov r6, r4\n_G_store:\nmov (.+), r6', r'_G_store:\nmov \1, r4', text)
+
+
 def compile_units(version):
     path = ROOT / 'src/ms43x'
     units = []
@@ -120,13 +164,21 @@ def compile_units(version):
         '001': {0x4431E: 430, 0x44664: 26, 0x444CC: 160},
         '002': {0x4431E: 440, 0x4466C: 26, 0x444D6: 160},
     }[version])
+    extra = {}
+    if version == '001':
+        extra = {0x3BCEC: (32, rpm_offset), 0x4461A: (22, saturated_add),
+                 0x44630: (52, scale_product), 0x4456C: (172, boost_target)}
+    expected.update({a: n for a, (n, _) in extra.items()})
     result = {}
     for unit in units:
         addr = unit['off']
         if unit['status'] != 'OK' or unit['lang'] != 'C' or addr in result:
             raise ValueError(f"{unit['file']}: {unit['status']} {unit['err']} at {addr:05X}")
         lines = [line.strip() for line in unit['lines']]
-        if addr in (0x3FCF2, 0x3FD44, 0x3FDA4):
+        if addr in extra:
+            text = '\n'.join(line for line in lines if not line.startswith(';'))
+            lines = extra[addr][1](text).splitlines()
+        elif addr in (0x3FCF2, 0x3FD44, 0x3FDA4):
             lines = torque(lines)
         elif addr == 0x4431E:
             lines = controller(lines)
