@@ -242,13 +242,15 @@ def compile_units(version):
         '001': {0x4431E: 430, 0x44664: 26, 0x444CC: 160},
         '002': {0x4431E: 440, 0x4466C: 26, 0x444D6: 160},
     }[version])
-    extra = {}
-    if version == '001':
-        extra = {0x3B4B2: (88, airflow), 0x4467E: (610, logger),
-                 0x16D8A: (196, lambda t: leaf(t).replace('rl6', 'rl4')),
-                 0x16B82: (18, ratio), 0x441EC: (288, flex), 0x16B3A: (72, sample),
-                 0x3BCEC: (32, rpm_offset), 0x4461A: (22, saturated_add),
-                 0x44630: (52, scale_product), 0x4456C: (172, boost_target)}
+    extra = {0x3B4B2: (88, airflow), 0x16D8A: (196, lambda t: leaf(t).replace('rl6', 'rl4')),
+             0x16B82: (18, ratio), 0x441EC: (288, flex), 0x16B3A: (72, sample),
+             0x3BCEC: (32, rpm_offset)}
+    extra.update({
+        '001': {0x4467E: (610, logger), 0x4461A: (22, saturated_add),
+                0x44630: (52, scale_product), 0x4456C: (172, boost_target)},
+        '002': {0x44622: (22, saturated_add), 0x44638: (52, scale_product),
+                0x44576: (172, boost_target)},
+    }[version])
     expected.update({a: n for a, (n, _) in extra.items()})
     result = {}
     for unit in units:
