@@ -151,6 +151,17 @@ def boost_target(text):
     return re.sub(r'mov r6, r4\n_G_store:\nmov (.+), r6', r'_G_store:\nmov \1, r4', text)
 
 
+def flex(text):
+    # The low-fault path and final substitutes recycle the dead ADC scratch.
+    text = text.replace('movb rl5, #1\nmovb [0x81BD], rl5',
+                        'movb rl4, #1\nmovb [0x81BD], rl4')
+    return text.replace('rl3', 'rl4').replace('rl2', 'rl4')
+
+
+def sample(text):
+    return text.replace('rets\n_L1:', 'jmpr cc_UC, _L2\n_L1:')
+
+
 def compile_units(version):
     path = ROOT / 'src/ms43x'
     units = []
@@ -166,7 +177,8 @@ def compile_units(version):
     }[version])
     extra = {}
     if version == '001':
-        extra = {0x3BCEC: (32, rpm_offset), 0x4461A: (22, saturated_add),
+        extra = {0x441EC: (288, flex), 0x16B3A: (72, sample),
+                 0x3BCEC: (32, rpm_offset), 0x4461A: (22, saturated_add),
                  0x44630: (52, scale_product), 0x4456C: (172, boost_target)}
     expected.update({a: n for a, (n, _) in extra.items()})
     result = {}
