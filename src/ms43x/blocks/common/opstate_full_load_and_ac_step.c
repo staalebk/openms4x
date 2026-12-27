@@ -1,5 +1,6 @@
 /* Fixed entries for opstate_full_load_and_ac_step. */
 #include "../abi.h"
+#include "../cal.h"
 
 #define c_lam_mv_dif_cp_fl MEM16(0x0712)
 #define c_n_max_cp_fl MEM8(0x0BF4)
@@ -16,7 +17,7 @@
 
 BLOCK(0x3D3E2, opstate_full_load_and_ac_step_3d3e2)
 {
-    r12 = 0x17C6;
+    r12 = CAL_OFFSET(ldpm_maf_8);
 }
 
 BLOCK(0x3D490, apply_injection_correction)

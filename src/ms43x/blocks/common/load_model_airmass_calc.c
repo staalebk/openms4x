@@ -1,6 +1,11 @@
 /* Fixed entries for load_model_airmass_calc. */
 #include "../abi.h"
 
+/* Near descriptors for the manifold volume maps and their axes. */
+#define desc_ip_vol_im_neg_is__n__maf_mes  0x4C78
+#define desc_ip_vol_im__n__maf_mes         0x4C84
+#define desc_ip_vol_im_is__n__maf_mes      0x4C90
+
 #define c_conf_load MEM8(0x0DF3)
 #define calculate_airflow() call(0x3B8D2)
 #define flt_maf_sensor BIT(0xFD42, 6)
@@ -54,15 +59,15 @@ BLOCK(0x3B59C, load_model_airmass_calc_3b59c)
     if (!opst_overrun) goto loc_3b5b4;
     r4 = map_grd;
     if ((s16)r4 < 0) goto loc_3b5ae;
-    r12 = 0x4C90;
+    r12 = desc_ip_vol_im_is__n__maf_mes;
     return resume(0x3B5C6);
 loc_3b5ae:
-    r12 = 0x4C78;
+    r12 = desc_ip_vol_im_neg_is__n__maf_mes;
     return resume(0x3B5C6);
 loc_3b5b4:
     r4 = map_grd;
     if ((s16)r4 < 0) return resume(0x3B5C2);
-    r12 = 0x4C84;
+    r12 = desc_ip_vol_im__n__maf_mes;
     return resume(0x3B5C6);
 }
 
@@ -90,15 +95,15 @@ BLOCK(0x3B678, load_model_airmass_calc_3b678)
     if (!opst_overrun) goto loc_3b690;
     r4 = map_grd;
     if ((s16)r4 < 0) goto loc_3b68a;
-    r12 = 0x4C90;
+    r12 = desc_ip_vol_im_is__n__maf_mes;
     return resume(0x3B6A2);
 loc_3b68a:
-    r12 = 0x4C78;
+    r12 = desc_ip_vol_im_neg_is__n__maf_mes;
     return resume(0x3B6A2);
 loc_3b690:
     r4 = map_grd;
     if ((s16)r4 < 0) return resume(0x3B69E);
-    r12 = 0x4C84;
+    r12 = desc_ip_vol_im__n__maf_mes;
     return resume(0x3B6A2);
 }
 

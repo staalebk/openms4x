@@ -1,11 +1,11 @@
 /* Fixed entries for map_sched_rr. */
 #include "../abi.h"
+#include "../cal.h"
+#include "../../002/cal.h"
 
 #define blend() call(0x51850)
-#define curve_byte() call(0x50262)
 #define flag_FD4A_7 BIT(0xFD4A, 7)
 #define fn_4b792() call(0x4B792)
-#define fn_5022a() call(0x5022A)
 #define fn_51a64() call(0x51A64)
 #define injection_blend MEM8(0x8483)
 #define lv_wup BIT(0xFD9A, 4)
@@ -50,9 +50,7 @@ BLOCK(0x43988, map_sched_rr_43988)
 {
     r4 = (u16)rl4;
     save(r4);
-    r12 = 0x2200;
-    r13 = 0x001E;
-    curve_byte();
+    tab_curve_u8(ip_ti_pvs_tco_fac_e85__tco);
     r12 = (u16)rl4;
     r14 = (s8)injection_blend;
     r13 = restore();
@@ -62,9 +60,7 @@ BLOCK(0x43988, map_sched_rr_43988)
 BLOCK(0x439E4, map_sched_rr_439e4)
 {
     save(r4);
-    r12 = 0x2208;
-    r13 = 0x001E;
-    fn_5022a();
+    tab_curve_u16(ip_ti_fast_wf_thd_min_e85__tco);
     r12 = r4;
     r14 = (s8)injection_blend;
     r13 = restore();
@@ -74,9 +70,7 @@ BLOCK(0x439E4, map_sched_rr_439e4)
 BLOCK(0x43A0E, map_sched_rr_43a0e)
 {
     save(r4);
-    r12 = 0x2210;
-    r13 = 0x001E;
-    fn_5022a();
+    tab_curve_u16(ip_ti_slow_wf_thd_min_e85__tco);
     r12 = r4;
     r14 = (s8)injection_blend;
     r13 = restore();

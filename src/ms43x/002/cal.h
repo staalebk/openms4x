@@ -22,4 +22,14 @@
 #define ip_nr_ip_ve__vo                    (0x001E3690UL)
 #define ip_isapwm_vo_add__tco__vo          (0x001E285CUL)
 
+/* Full-load targets */
+#define ip_af_tar_ron98__maf__n            (0x001F169CUL)
+#define ip_af_tar_e85__maf__n              (0x001F175CUL)
+
+/* Purge and fuel corrections */
+#define ip_cppwm_min__n__maf               (0x001E169CUL)
+#define ip_ti_pvs_tco_fac_e85__tco         (0x001E2200UL)
+#define ip_ti_fast_wf_thd_min_e85__tco     (0x001E2208UL)
+#define ip_ti_slow_wf_thd_min_e85__tco     (0x001E2210UL)
+
 #endif

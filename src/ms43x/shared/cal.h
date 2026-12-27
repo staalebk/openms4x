@@ -25,4 +25,10 @@
 #define ip_ff_fac_bc__ff                   (0x001F1674UL)
 #define ip_ff_fac_cam__ff                  (0x001F1684UL)
 
+/* Air charge and full-load fueling */
+#define ldpm_ve_map                        (0x001D3E60UL)
+#define ldpm_ve_n                          (0x001D3E82UL)
+#define ldpm_maf_8                         (0x001D17C6UL)
+#define ldpm_n_11                          (0x001D0B6CUL)
+
 #endif

@@ -84,6 +84,12 @@ static const char *operand(Node *n) {
     if (r>=0) return cc_strf("r%s%d", byte(n) ? "l" : "", r);
     if (nk(n, NK_ID)) return id(n);
     if (nk(n, NK_Constant)) return cc_strf("#%s", literal(n));
+    /* Split constant far pointers before narrowing the result to a word. */
+    if (binary(n, "&") || binary(n, ">>")) {
+        long long v;
+        if (g_lcval(n, &v) && v >= 0 && v <= 0xFFFF)
+            return cc_strf("#0x%04X", (unsigned)v);
+    }
     if (call(n, "MEM8") || call(n, "MEM16")) {
         Node *a = args(n, 1);
         if (binary(a, "+")) return cc_strf("[%s+#%s]", id(a->left), literal(a->right));

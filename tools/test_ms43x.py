@@ -29,6 +29,42 @@ class Layout(unittest.TestCase):
         mocked.start()
         cls.addClassCleanup(mocked.stop)
 
+    def test_calibration_descriptors(self):
+        import re
+        import struct
+        import xml.etree.ElementTree as ET
+        repo = Path(os.environ.get('MS43X_REPO', x.ROOT.parent / 'MS43X-Custom-Firmware'))
+        for version in x.VERSIONS:
+            tag = 'MS43X' + version
+            path = repo / tag / 'definitions' / f'Siemens_MS43_{tag}_512K.xdf'
+            xdf = ET.parse(path)
+            base = int(xdf.find('XDFHEADER/BASEOFFSET').get('offset'), 0)
+            tables = {t.findtext('title'): t.find("XDFAXIS[@id='z']/EMBEDDEDDATA")
+                      for t in xdf.findall('XDFTABLE')}
+            for group in ('shared', version):
+                header = x.ROOT / 'src/ms43x' / group / 'cal.h'
+                entries = re.findall(r'^#define (\w+) +\((0x[0-9A-F]+)UL\)$',
+                                     header.read_text(), re.MULTILINE)
+                self.assertTrue(entries, header)
+                for name, ptr in entries:
+                    with self.subTest(version=version, symbol=name):
+                        data = tables[name]
+                        expected = base + int(data.get('mmedaddress'), 0)
+                        # The XDF starts at the first breakpoint. C starts at the count.
+                        if name.startswith('ldp'):
+                            expected -= int(data.get('mmedelementsizebits')) // 8
+                        page, offset = divmod(int(ptr, 0), 0x10000)
+                        self.assertLess(offset, 0x4000)
+                        self.assertEqual(page * 0x4000 + offset, expected)
+
+            # The speed-density code selects adjacent tables through a near vector.
+            for image in (repo / tag / 'firmware').glob('*.bin'):
+                offsets = struct.unpack_from('<8H', image.read_bytes(), 0x6CCE4)
+                for i, offset in enumerate(offsets, 1):
+                    data = tables[f'ip_map_ve_{i}__map__n']
+                    self.assertEqual(0x1F * 0x4000 + offset,
+                                     base + int(data.get('mmedaddress'), 0), image.name)
+
     def test_shared_header_bindings(self):
         import ccunits
         import subprocess

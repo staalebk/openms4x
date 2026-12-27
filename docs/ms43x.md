@@ -47,6 +47,26 @@ from shared headers alongside the selected source directory. Keep each
 name bound to one address per build. The compiler scans raw comments
 before preprocessing, including those inside inactive conditional branches.
 
+### Reading calibration lookups
+
+`src/ms43x/shared/cal.h` names the axes and tables shared by both releases.
+`src/ms43x/001/cal.h` and `src/ms43x/002/cal.h` add the release-specific
+names from each 512 KiB XDF. For example, both controllers calculate
+`boost_scale(tab_curve_u16(ip_bc_pwm_p__n), error)`. X001 selects
+`ldpm_bc_n` immediately before that lookup. X002 reuses the RPM position
+selected for the pilot map.
+
+As in the stock code, the high word of a far pointer is the 16 KiB page
+and the low word is its byte offset. For `ip_bc_pwm_p__n`, `0x001F1A6C`
+refers to file offset `0x1F * 0x4000 + 0x1A6C = 0x7DA6C`. Axis pointers
+include the count that precedes the XDF's first breakpoint. Fixed entries
+use `CAL_OFFSET` and `CAL_PAGE` when they set up individual registers.
+The VE maps retain their runtime selection through the eight offsets
+at `0x6CCE4`. The calibration test checks these offsets and the named
+far pointers against both release definitions.
+
+### Fixed entries
+
 The remaining fixed fragments are grouped by function name under
 `src/ms43x/blocks/{common,001,002}`. For example, searching for
 `map_sched_rr` finds the stock scheduler and its shared and version-specific

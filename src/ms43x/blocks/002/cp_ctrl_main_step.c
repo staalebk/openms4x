@@ -1,5 +1,7 @@
 /* Fixed entries for cp_ctrl_main_step. */
 #include "../abi.h"
+#include "../cal.h"
+#include "../../002/cal.h"
 
 #define cps_flow_map_lookup() call(0x20944)
 #define flag_FD94_15 BIT(0xFD94, 15)
@@ -16,5 +18,5 @@ BLOCK(0x20254, cp_ctrl_main_step_20254)
     flag_FD94_15 = 0;
     cps_flow_map_lookup();
     ram_4071E = r4;
-    r12 = 0x169C;
+    r12 = CAL_OFFSET(ip_cppwm_min__n__maf);
 }

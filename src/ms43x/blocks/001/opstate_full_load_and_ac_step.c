@@ -1,9 +1,10 @@
 /* Fixed entries for opstate_full_load_and_ac_step. */
 #include "../abi.h"
+#include "../cal.h"
+#include "../../001/cal.h"
 
 #define ac_delay() call(0x1D254)
-#define axis_x_word(a, b, c) invoke(0x500B6, a, b, c)
-#define axis_y_word() call(0x50114)
+#define load_maf_axis() call(0x50114)
 #define blend() call(0x51850)
 #define c_lc_af_target_e85 MEM8(0x1332)
 #define c_lc_af_target_ron98 MEM8(0x1333)
@@ -19,7 +20,6 @@
 #define pvs_at_full_load_threshold BIT(0xFD42, 13)
 #define rolling_antilag_active BIT(0xFDF8, 2)
 #define rpm MEM16(0xE0E4)
-#define table_byte(a, b) invoke(0x5029A, a, b)
 
 BLOCK(0x3D3B6, opstate_full_load_and_ac_step_3d3b6)
 {
@@ -34,12 +34,12 @@ BLOCK(0x3D3D6, opstate_full_load_and_ac_step_3d3d6)
 BLOCK(0x3D3EA, blend_injection)
 {
     r14 = maf;
-    axis_y_word();
-    axis_x_word(0x0B6C, 0x001D, rpm);
-    table_byte(0x169C, 0x001F);
+    load_maf_axis();
+    tab_axis_y_u16(ldpm_n_11, rpm);
+    tab_map_u8(ip_af_target_ron98__maf__n);
     r4 = (u16)rl4;
     save(r4);
-    table_byte(0x175C, 0x001F);
+    tab_map_u8(ip_af_target_e85__maf__n);
     r12 = (u16)rl4;
     r14 = (s8)injection_blend;
     r13 = restore();
