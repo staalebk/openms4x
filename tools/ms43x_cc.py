@@ -112,32 +112,6 @@ def rpm_offset(text):
     return text.replace('mov r4, r14\n', '').replace('r14', 'r4')
 
 
-def saturated_add(text):
-    # Fold the XOR overflow idiom to the V flag from ADD, with the
-    # ordinary result on the fall-through path. N selects the saturation.
-    test = ('mov r14, r12\nadd r14, r13\nxor r12, r14\nxor r13, r14\n'
-            'and r12, r13\ncmp r12, #0\njmpr cc_SGE, _L1\n'
-            'cmp r14, #0\njmpr cc_SGE, _L2\n')
-    if not text.startswith(test):
-        raise ValueError('unexpected signed overflow expression')
-    positive, negative, normal = re.split(r'_L[12]:\n', text[len(test):])
-    return ('add r12, r13\njmpr cc_V, overflow\n' + normal.replace('r14', 'r12')
-            + '\noverflow:\njmpr cc_N, positive\n' + negative + 'positive:\n' + positive)
-
-
-def scale_product(text):
-    # Keep the 32-bit product live in MDH:MDL. Reload halves on demand,
-    # coalesce the magnitude/result into R12, and branch on MOV's N flag.
-    text = leaf(text)
-    high, low = re.findall(r'mov r1[23], (\[0xFE0[CE]\])', text)
-    text = re.sub(r'^mov r4, r13\nmul r12, r4\n.*?and r4, ',
-                  f'mul r12, r13\nmov r12, {high}\njmpr cc_NN, magnitude\n'
-                  'neg r12\nmagnitude:\nand r12, ', text, flags=re.S)
-    text = text.replace('cmp r9, #0\njmpr cc_SGE', f'mov r12, {high}\njmpr cc_NN')
-    text = text.replace('mov r4, r9', f'mov r4, {high}\nmov r5, {low}').replace('mov r5, r8\n', '')
-    return text.replace('r4', 'r12').replace('r5', 'r13').replace('rets', 'mov r4, r12\nrets')
-
-
 def boost_target(text):
     # Both table results live across calls in R6. Delay saving the
     # scaled pressure until the optional button correction is taken.
@@ -161,24 +135,6 @@ def flex(text):
 
 def sample(text):
     return text.replace('rets\n_L1:', 'jmpr cc_UC, _L2\n_L1:')
-
-
-def ratio(text):
-    # Fuse the unsigned high-word guard and the long quotient into DIVLU.
-    # Only valid for the exact def-use chain produced by c166cc here.
-    pattern = (r'mov \[-r0\], r9\nmov \[-r0\], r8\nmov r4, (r\d+)\nmulu (r\d+), r4\n'
-               r'mov r13, \[0xFE0C\]\nmov r12, \[0xFE0E\]\nmov r8, r12\nmov r9, r13\n'
-               r'mov r4, r8\nmov r5, r9\nmov r4, r5\nmov r5, \[0xFF1C\]\n'
-               r'mov r10, (r\d+)\nmov r11, #0\nsub r4, r10\nsubc r5, r11\n'
-               r'jmpr cc_ULT, _L1\n(mov r4, #\w+)\njmpr cc_UC, _L2\n_L1:\n'
-               r'mov r4, r8\nmov r5, r9\nmov r10, \3\nmov r11, #0\n'
-               r'calls 0x0B:0xFC48\n_L2:\nmov r8, \[r0\+\]\nmov r9, \[r0\+\]\nrets')
-    match = re.fullmatch(pattern, text)
-    if not match:
-        raise ValueError('unrecognised saturating division')
-    b, a, divisor, limit = match.groups()
-    return (f'mulu {a}, {b}\ndivlu {divisor}\njmpr cc_V, overflow\n'
-            f'mov r4, [0xFE0E]\nrets\noverflow:\n{limit}\nrets')
 
 
 def warmup(text):
@@ -206,12 +162,12 @@ def compile_units(version):
         '002': {0x4431E: 440, 0x4466C: 26, 0x444D6: 160},
     }[version])
     extra = {0x3B4B2: (88, airflow), 0x16D8A: (196, lambda t: leaf(t).replace('rl6', 'rl4')),
-             0x16B82: (18, ratio), 0x441EC: (288, flex), 0x16B3A: (72, sample),
+             0x16B82: (18, str), 0x441EC: (288, flex), 0x16B3A: (72, sample),
              0x3BCEC: (32, rpm_offset)}
     extra.update({
-        '001': {0x4461A: (22, saturated_add),
-                0x44630: (52, scale_product), 0x4456C: (172, boost_target)},
-        '002': {0x3E162: (306, warmup), 0x44622: (22, saturated_add), 0x44638: (52, scale_product),
+        '001': {0x4461A: (22, str),
+                0x44630: (52, str), 0x4456C: (172, boost_target)},
+        '002': {0x3E162: (306, warmup), 0x44622: (22, str), 0x44638: (52, str),
                 0x44576: (172, boost_target)},
     }[version])
     expected.update({a: n for a, (n, _) in extra.items()})

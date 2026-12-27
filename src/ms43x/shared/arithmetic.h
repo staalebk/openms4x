@@ -1,6 +1,5 @@
 typedef unsigned int u16;
 typedef signed int s16;
-typedef signed long s32;
 extern volatile u16 ONES_FF1E, ZEROS_FF1C;
 
 /* The calibration has a bias of 128. Both inputs arrive zero-extended. */
@@ -19,31 +18,19 @@ done:
     return result;
 }
 
-/* Detect signed overflow before interpreting the wrapped result. */
+/* ADD exposes signed overflow and the direction of saturation. */
 s16 boost_add(s16 a, s16 b)
 {
-    s16 sum = (u16)a + (u16)b;
-    if (((a ^ sum) & (b ^ sum)) < 0) {
-        if (sum < 0) return 32767;
-        return -32768;
-    }
-    return sum;
+    return __builtin_add_sat16(a, b);
 }
 
-/* X001 shifts the low word left. X002 takes its three high bits instead. */
+/* Saturate if abs(high product) >= 4096. Otherwise combine high << 3
+ * with the shifted low word. Preserve X001's unusual left shift. */
 u16 boost_scale(s16 a, s16 b)
 {
-    s32 product = (s32)a * b;
-    s16 hi = (s16)(product >> 16);
-    u16 lo = (u16)product;
-    u16 magnitude = hi < 0 ? -hi : hi;
-    if (magnitude & 0xf000) {
-        if (hi < 0) return 0x8000;
-        return 0x7fff;
-    }
 #if MS43X == 1
-    return ((u16)hi << 3) | (lo << 15);
+    return __builtin_product_shl(a, b, 3, 15);
 #else
-    return ((u16)hi << 3) | (lo >> 13);
+    return __builtin_product_shr(a, b, 3, 13);
 #endif
 }

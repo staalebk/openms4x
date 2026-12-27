@@ -612,7 +612,8 @@ FileResult cc_compile_file(const char *path, const char *only) {
                 }
                 if (pass) copy_set(&g->lbr_labs, &lbr_hit);
                 CC_TRY(jf2) {
-                    lines = g_function(g, fd, &nlines);
+                    lines = cc_leaf_intrinsic(g, fd, &nlines);
+                    if (!lines) lines = g_function(g, fd, &nlines);
                 } CC_CATCH(jf2) {
                     raised = 1;
                 } CC_END;
