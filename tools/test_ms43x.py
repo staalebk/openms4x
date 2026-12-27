@@ -52,6 +52,7 @@ class Layout(unittest.TestCase):
                                 'BLOCK(0x10000, example)\n{\n' + statement + '\n}\n')
                 return dict(blocks.compile_file(path))[0x10000]
 
+            self.assertEqual(compile_one('r4 = 1; r5 = 2;'), compile_one('r4 = 1;\nr5 = 2;'))
             self.assertNotEqual(compile_one('r4 = 1;'), compile_one('r4 = 2;'))
             self.assertNotEqual(compile_one('r4 = MEM16(0xE0E4);'),
                                 compile_one('r4 = MEM16(0xE0E6);'))
@@ -62,6 +63,36 @@ class Layout(unittest.TestCase):
         for data in (b'', bytes(x.IMAGE), bytes(x.IMAGE - 1)):
             with self.assertRaises(ValueError):
                 x.checked('001', 'invalid', data, x.ms43_hashes.sha256(data))
+
+    def test_without_matching_hints(self):
+        # A developer may delete the plans and register preference entirely.
+        from unittest.mock import patch
+        import shutil
+        import ms43x_cc as cc
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / 'src/ms43x'
+            shutil.copytree(x.ROOT / 'src/ms43x', src)
+            logger = src / 'shared/logger.h'
+            logger.write_text(logger.read_text().replace('    prefer_next(4);\n', ''))
+            for v in x.VERSIONS:
+                normal = x.compile_units(v, match=False)
+                with patch.object(cc, 'ROOT', root), patch.object(blocks, 'ROOT', src / 'blocks'):
+                    self.assertEqual(x.compile_units(v, match=False), normal)
+
+    def check_branches(self, data, addr, size):
+        pos, end = addr, addr + size
+        starts, targets = set(), set()
+        while pos < end:
+            starts.add(pos)
+            ins = c166.decode(data, pos)
+            self.assertTrue(ins.ok, hex(pos))
+            target = ins.target(c166.PROFILES['ms43'])
+            if target is not None and not ins.mn.startswith('call'):
+                targets.add(target)
+            pos += ins.size
+        self.assertEqual(pos, end)
+        self.assertFalse(targets - starts, hex(addr))
 
     def test_development(self):
         from ms43x_dev import POOL, END, checksums, place_bodies
@@ -91,6 +122,7 @@ class Layout(unittest.TestCase):
                         self.assertEqual(ins.mn, 'jmps')
                         self.assertEqual(ins.target(c166.PROFILES['ms43']), addr)
                         self.assertNotEqual(data[addr:addr + size], b'\xff' * size)
+                        self.check_branches(data, addr, size)
                         previous = addr + size
 
     def test_release(self):
