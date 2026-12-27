@@ -1,5 +1,6 @@
 /* fuel.c - fuel: injection time, adaptations, warm-up enrichment, fuel cut */
 #include "ms43.h"
+#include "ms43x.h"
 #include "adc.h"
 #include "bankst.h"
 #include "c167.h"
@@ -166,14 +167,6 @@ void fuc_v_range_check(void) /* 430069: 0x2449A; name inferred */
 }
 
 /* far calibration objects read by warmup_enrich (start-up initialisation) */
-#if MS43X == 1
-#define ms43x_warmup_tables f_4B31A
-#elif MS43X == 2
-#define ms43x_warmup_tables f_4B792
-#endif
-#ifdef MS43X
-extern void ms43x_warmup_tables(void);
-#endif
 void warmup_enrich(void) /* 430069: 0x2A1F2; name inferred */
 {
 #if SW_GEN >= 430066

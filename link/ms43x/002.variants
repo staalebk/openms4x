@@ -7,3 +7,8 @@
 45474    45C80   fuel.c
 5D776    5D776   vanos.c
 5D8D4    5D8D4   vanos.c
+
+# X001 identities of MS43X entry points that moved in X002
+4467E    44686   -  # build_log_packet
+4B31A    4B792   -  # ms43x_warmup_tables
+4B394    4B80C   -  # ms43x_wallfilm_init

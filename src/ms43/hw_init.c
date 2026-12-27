@@ -1,5 +1,6 @@
 /* hw_init.c - peripheral and port initialisation, timers, warm restart, software reset */
 #include "ms43.h"
+#include "ms43x.h"
 #include "adc.h"
 #include "bankst.h"
 #include "c167.h"
@@ -196,10 +197,6 @@ void wall_temp_avg_update(void) /* 430069: 0x188D4 */
     temp_mmv_sub_ex_stop_down = (teg_dew_acc_up_b1 >> 1) + (teg_dew_acc_up_b2 >> 1);
 }
 
-#ifdef MS43X
-extern void f_16D8A(void);
-#define select_lambda_variant f_16D8A
-#endif
 void conf_init(void) /* 430069: 0x1DB3E; name inferred */
 {
 #ifdef MS43X
@@ -484,10 +481,6 @@ void ds2_session_mode_reset(void) /* 430069: 0x29022 */
 /* far calibration objects read by warm_reinit */
 #if SW_GEN >= 430055 && SW_GEN < 430066
 extern bit b56_FD1E_4;
-#endif
-#if MS43X == 2
-extern void f_3E162(void);
-#define update_warmup f_3E162
 #endif
 void warm_reinit(void) /* 430069: 0x29B6A; name inferred */
 {

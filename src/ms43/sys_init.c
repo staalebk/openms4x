@@ -1,5 +1,6 @@
 /* sys_init.c - main cold/warm system initialization (sys_powerup_state_init). */
 #include "ms43.h"
+#include "ms43x.h"
 #include "protos.h"
 #include "calobj.h"
 #include "calapi.h"
@@ -30,14 +31,6 @@ extern void er_calc(void), ivvt_pwm_vb_cor(void), lam_ctl_init(void);
 extern void tco_ex_plaus_dly_b(void);
 
 /* Power-up initialization of CAN/AMT, ASR/SCC, ADC latches, and diagnostic timers. */
-#ifdef MS43X
-extern void f_441EC(void);
-#define sample_flex_fuel f_441EC
-#endif
-#if MS43X == 2
-extern void f_4B544(void);
-#define ms43x_tipr_calc f_4B544
-#endif
 void sys_powerup_state_init(void) /* 430069: 0x30030 */
 {
     can_amt_state_init();

@@ -1,5 +1,6 @@
 /* ds2_diag.c - DS2 diagnostic protocol: request dispatch, read/write services, actuator control, memory access */
 #include "ms43.h"
+#include "ms43x.h"
 #include "adc.h"
 #include "bankst.h"
 #include "c167.h"
@@ -866,14 +867,6 @@ void ds2_crc_status(void) /* 430069: 0x25BCA; name inferred */
 }
 
 /* far calibration objects read by the 0x03 freeze service */
-#ifdef MS43X
-#if MS43X == 1
-#define build_log_packet f_4467E
-#else
-#define build_log_packet f_44686
-#endif
-extern void build_log_packet(void);
-#endif
 void ds2_read_values(void) /* 430069: 0x25C1E; name inferred */
 {
     uint16 t;

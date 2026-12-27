@@ -1,6 +1,7 @@
 /* opstate_mode_update (037 f37_2C630): engine operating state machine (start / run / after-run states in opst_stop..12, with the
  * state code in warmup_enrich_stage, i_FD98 and the low bits of sys_flags_fd9a) */
 #include "ms43.h"
+#include "ms43x.h"
 #include "protos.h"
 #include "calapi.h"
 #include "faults.h"
@@ -104,15 +105,6 @@ inline bit nzw(uint16 x) { return x != 0; }
     cam_sp_in_lgrd = mul_s16_shr8_s8((sint8)(cam_sp_in_lgrd - 0x80), c_fac_cam_sp_in_isapwm_min) + 0x80
 
 /* Update engine operating-state flags, timers, and catalyst/adaptation modes. */
-#ifdef MS43X
-#if MS43X == 1
-#define ms43x_wallfilm_init f_4B394
-#else
-#define ms43x_wallfilm_init f_4B80C
-#endif
-extern void ms43x_wallfilm_init(void), f_16B94(void);
-#define select_load_reference f_16B94
-#endif
 void opstate_mode_update(void) /* 430069: 0x2A3EC */
 {
     uint16 w;

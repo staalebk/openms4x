@@ -1,5 +1,6 @@
 /* vanos_bank_a_ctrl_init (037 f37_35D66): VANOS / variable camshaft control main function. */
 #include "ms43.h"
+#include "ms43x.h"
 #include "bankst.h"
 #include "c167.h"
 #include "calobj.h"
@@ -271,11 +272,6 @@ extern sint8 v_s8_40486;
 #else
 #define CAM_BLEND(stock) (stock)
 #endif
-#if MS43X == 2
-extern void f_3E162(void);
-#define update_warmup f_3E162
-#endif
-
 void vanos_bank_a_ctrl_init(void) /* 430069: 0x32C92 */
 {
     uint16 i;

@@ -3,6 +3,7 @@
  * Its own translation unit because it declares draft-local views that other modules declare differently:
  * i_FDAE, x_EFD6 and x_EFD7 volatile, x_E1A6 as a word (docs/compiler-rules.md, "Translation-unit boundaries"). */
 #include "ms43.h"
+#include "ms43x.h"
 #include "adc.h"
 #include "bankst.h"
 #include "c167.h"
@@ -149,11 +150,6 @@ extern bit b37_FD1C_14, b37_FD1E_0;
 extern uint16 x37_EFCE;   /* 430037 bits at 0xFD1C.14 / 0xFD1E.0 (the 069 names b_FD1C_14, b_FD1E_0 map elsewhere) */
 #endif
 /* Poll and unpack incoming CAN receive frames. */
-#ifdef MS43X
-extern uint8 f_4B476(void), f_4B4B8(void);
-#define mil_warning f_4B476
-#define ms43x_can_status f_4B4B8
-#endif
 void can_rx_service_poll(void) /* 430069: 0x543F4 */
 {
     uint8 t;

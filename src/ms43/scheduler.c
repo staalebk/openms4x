@@ -1,5 +1,6 @@
 /* scheduler.c - task scheduling and function-monitor sequencing */
 #include "ms43.h"
+#include "ms43x.h"
 #include "fmemrec.h"
 #include "calapi.h"
 #include "adc.h"
@@ -1251,12 +1252,6 @@ extern const uint8 c_conf_n_hys_puc_dri; /* 430069: 0x70B24 */
 extern bit opst_start, opst_part_load, cfg_sa_diag_dis;
 extern void fmon_crank_req_latch(void), sched_init_step_gate(void), opstate_rpm_window_fsm(void), isa_speed_err_update(void), opstate_full_load_and_ac_step(void), opstate_mode_update(void),
 	load_model_airmass_calc(void), fuel_wall_film_trans_step(void), flt_env_box_update(uint8 *p), teg_model_update(void), sa_diag_flow_fsm(void);
-#ifdef MS43X
-extern void f_2A3A8(void), f_4430C(void), f_16B3A(void);
-#define ms43x_rev_limiter f_2A3A8
-#define boost_tick f_4430C
-#define sample_average f_16B3A
-#endif
 void sched_task_slow_diag(void) /* 430069: 0x3F2C0; name inferred */
 {
 #if SW_GEN >= 430056   /* 430037 has no fmon_crank_req_latch (see the FD72_10 bits-map note) */
