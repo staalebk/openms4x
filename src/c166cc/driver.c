@@ -9,6 +9,7 @@ Map g_inlines;
 /* FNDIST: call distance of functions declared _near / _far in this file ("near" / "far") */
 Map g_fndist;
 
+extern int cc_ms43x;
 extern Node *cc_parse_string(const char *src, const char *name);
 extern void sym_reset(void);
 extern void sym_load_dir(const char *dir);
@@ -612,7 +613,7 @@ FileResult cc_compile_file(const char *path, const char *only) {
                 }
                 if (pass) copy_set(&g->lbr_labs, &lbr_hit);
                 CC_TRY(jf2) {
-                    lines = cc_leaf_intrinsic(g, fd, &nlines);
+                    lines = cc_ms43x ? cc_leaf_intrinsic(g, fd, &nlines) : NULL;
                     if (!lines) lines = g_function(g, fd, &nlines);
                 } CC_CATCH(jf2) {
                     raised = 1;

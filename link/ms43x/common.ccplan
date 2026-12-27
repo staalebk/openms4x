@@ -1,0 +1,12 @@
+# Optional release-only scheduling. Bindings refer to the allocator's
+# incoming temporaries. No instruction data or source lines live here.
+f_16B3A join-return
+f_16D8A caller-frame rl6=rl4
+f_3B4B2 caller-frame r9=r4 shift-first
+f_3BCEC r14=r4
+f_3FCF2 [0x847F]=rl5 [0x80B6]=rl5 [0xE0FF]=rl4 [0xE3B0]=r6
+f_3FD44 [0x847F]=rl5 [0x80B6]=rl5 [0xE0FF]=rl4 [0xE3B0]=r6
+f_3FDA4 [0x847F]=rl5 [0x80B6]=rl5 [0xE0FF]=rl4 [0xE3B0]=r6
+f_441EC short-store rl3=rl4 rl2=rl4
+f_4431E caller-frame r9=r4 r8=r6 r7=r4 r2=r6 r3=r7 live-result fold-sign
+f_4B476 cache-mask

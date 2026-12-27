@@ -3,7 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-int cc_match_registers;
+int cc_match_registers, cc_ms43x;
+extern void cc_match_plan(const char *);
 extern int cc_blocks(void);
 extern int cc_build_image(const char *out, const char *dir);
 extern int cc_build_units(const char *dir);
@@ -23,7 +24,12 @@ int main(int argc, char **argv) {
     flags_load();
 
     for (a = 1; a < argc; a++) {
-        if (!strcmp(argv[a], "--match-registers")) {
+        if (!strcmp(argv[a], "--abi=ms43x")) {
+            cc_ms43x = 1;
+        } else if (!strcmp(argv[a], "--match-plan") && a+1<argc) {
+            if (!cc_ms43x) cc_raise("--match-plan requires --abi=ms43x");
+            cc_match_plan(argv[++a]);
+        } else if (!strcmp(argv[a], "--match-registers")) {
             cc_match_registers = 1;
         } else if (!strcmp(argv[a], "--blocks") && a == argc-1) {
             return cc_blocks();

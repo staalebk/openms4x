@@ -975,6 +975,9 @@ static void expand_bit_long(Lines *L, int i) {
     lines_ins(L, i + 2, sdup(b3));
 }
 
+extern int cc_ms43x;
+extern char **cc_schedule(const char *, char **, int *);
+
 int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *len,
                       char *err, size_t errcap) {
     int n1 = n, n2 = 0, n3 = 0;
@@ -987,7 +990,10 @@ int cc_assemble_lines(char **lines, int n, int org, unsigned char **out, int *le
     lines_init(&L);
     {
         int i;
-        for (i = 0; i < n3; i++) lines_add(&L, sdup(c[i]));
+        int scheduled_count = n3;
+        char **scheduled = cc_ms43x ? cc_schedule(cc_strf("f_%05X",org),c,&scheduled_count) : c;
+        for (i = 0; i < scheduled_count; i++) lines_add(&L, sdup(scheduled[i]));
+        if (scheduled != c) free(scheduled);
     }
     {
         int i;
