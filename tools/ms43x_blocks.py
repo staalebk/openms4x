@@ -155,6 +155,11 @@ def compile_file(path):
             addr = None
         elif line != '{':
             try:
+                # A fused test is only valid while the immediately preceding
+                # load still defines both the tested register and the Z flag.
+                if m := re.match(r'if \(!?(rl?\d+)\) ', line):
+                    if not lines or not re.match(fr'movb? {m[1]}, ', lines[-1]):
+                        raise ValueError('zero test requires a preceding load')
                 lines.extend(statement(line))
             except (KeyError, ValueError, AttributeError) as exc:
                 raise ValueError(f'{path}:{addr:05X}: {line}') from exc
