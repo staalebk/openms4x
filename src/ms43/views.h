@@ -282,59 +282,30 @@
 #define mis_a_window_limits                        x_u8_arr_E1E4
 #define mis_b_window_limits                        x_u8_arr_E1E8
 
-/* High bytes transmitted by the diagnostic and MS43X loggers. */
+/* High bytes of sensor, idle and knock adaptation words. */
 #define pvs_av_hi                                  x_E0FF
 #define tps_av_hi                                  x_E15F
 #define isapwm_is_hi                               v_40889
 #define isapwm_cor_isa_hi                          v_40863
 #define amb_press_hi                               v_404C9
-
-/* Knock adaptation, ignition history and previous pedal sample. */
-#define cycnr_ad_adc_knk                           v_403D0
-#define cycnr_ad_rtd_knk                           v_403D1
-#define fac_ron_inc_req                            b_FD3A_11
-#define fac_ron_dec_req                            b_FD3A_12
-#define fac_ron_ad_inhibit                         b_FD3A_13
 #define fac_ron_ad_hi                              x_E305
 #define nl_fac_mmv_hi                              x_E307
-#define iga_history_12                             v_403A8
-#define iga_prev_pvs_av_hi                         v_4049E
 
-/* Lambda diagnostic sampling, ordered by bank and sensor position. */
+/* Word accesses to the two banks of lambda diagnostic samples. */
 #define vls_up_sample_1                            w_40DD4
 #define vls_down_sample_1                          w_40DD6
 #define vls_up_sample_2                            w_40F42
 #define vls_down_sample_2                          w_40F44
-#define vls_up_sample_inhibit_1                    b_FD78_0
-#define vls_down_sample_inhibit_1                  b_FD78_1
-#define vls_up_sample_inhibit_2                    b_FD78_2
-#define vls_down_sample_inhibit_2                  b_FD78_3
 
-/* Intake model history, interpolation and paired MAF accumulators. */
-#define map_prev_1                                 v_40FDC
-#define map_prev_2                                 v_40FDE
-#define map_prev_3                                 v_40FE0
-#define map_prev_4                                 v_40FE2
-#define map_grd_prev                               v_40FE4
-#define map_delta                                  v_40FDA
-#define maf_kgh_delta                              x_E33C
+/* Low and high bytes of the MAF interpolation position and measured load. */
 #define nr_ip_maf_fraction                         x_u8_E31C
 #define nr_ip_maf_index                            x_E31D
 #define maf_mes_hi                                 x_E31F
-#define map_grd_above_iga_tra                      b_FD42_8
-#define map_grd_above_tra_knk                      b_FD42_9
-#define map_grd_decreasing                         b_FD42_10
-#define maf_sum_a                                  x_E562
-#define maf_sum_b                                  x_E566
-#define maf_count_a                                x_E56A
-#define maf_count_b                                x_E56C
-#define maf_read_buffer_a                          b_FD78_11
 
-/* Foreground scheduler dividers and empty-queue counter. */
-#define sched_div_10ms                             i_FCB5
-#define sched_div_100ms                            i_FCB6
-#define sched_div_1s                               x_E652
-#define sched_idle_count                           x_E64E
-#define sched_idle_scaled_neg                      x_E650
-#define flag_task_q_lo_ovf                         b_FD84_8
+/* Full-width filter states also accessed as individual words. */
+#define ti_fast_wf_state                         x_s32_E364
+#define ti_slow_wf_state                         x_s32_E368
+#define ti_pvs_wf_state                          x_s32_E36C
+#define maf_dly_filter                           v_u32_40F46
+#define n_dly_filter                             v_u32_40F4A
 #endif

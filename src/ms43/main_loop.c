@@ -27,7 +27,9 @@ extern uint16 cat_diag_sf_1; /* 430069: 0x40C94 */
 extern uint16 cat_diag_sf_2; /* 430069: 0x40E02 */
 extern uint16 v_40C68, v_411C8;
 extern uint16 x_u16_arr_E39A[2], x_E39E[0x13], x_u16_arr_E3C4[0x26], x_u16_arr_E410[0x13];
-extern uint16 x_E5EA, x_E5FE, x_E64E, x_E650, i_FDEE;
+extern uint16 x_E5EA, x_E5FE, i_FDEE;
+extern uint16 sched_idle_count; /* 430069: 0xE64E */
+extern uint16 sched_idle_scaled_neg; /* 430069: 0xE650 */
 extern sched_fn_t c_6E286[], c_6E28E[], c_6E2DA[], c_6E372[], c_6E3BE[], c_6E4BE[];
 
 extern void cal_blk_chk_bank0(void), cal_blk_chk_bank1(void), cal_blk_chk_next_slot(void), rom_crc_report(void);

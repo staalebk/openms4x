@@ -7,7 +7,8 @@
 extern uint8 maf_sub_ivvt; /* 430069: 0x40406 */
 extern uint8 v_40403;
 extern sint16 map_grd; /* 430069: 0x40FD8 */
-extern sint16 v_40FDA, v_40FE4;
+extern sint16 map_delta; /* 430069: 0x40FDA */
+extern sint16 map_grd_prev; /* 430069: 0x40FE4 */
 extern volatile uint16 maf_mes; /* 430069: 0xE31E */
 extern volatile uint16 x_E330;
 extern uint16 maf_mmv_dif; /* 430069: 0xE322 */
@@ -15,7 +16,7 @@ extern uint16 x_E31A, x_E32E;
 extern uint16 maf_add_isa_sub_diag; /* 430069: 0xE332 */
 extern uint16 maf_sub_diag_ivvt; /* 430069: 0xE338 */
 extern uint16 x_E33E, x_E340, x_E342, x_E344, x_E346;
-extern sint16 x_E33C;
+extern sint16 maf_kgh_delta; /* 430069: 0xE33C */
 extern uint8 x_u8_E31C, x_E31D, x_E31F, x_E33B;
 
 extern const uint16 c_maf_dif_dly_er; /* 430069: 0x7072C */
@@ -72,14 +73,14 @@ extern uint16 calculate_airflow(void); /* 430069: 0x3B8D2 */
     maf_kgh_delta = sub_u16_s16_sat(maf_kgh, muldiv_u16_sat(maf, n_engine, 0x4000) >> 1); \
     if (b_FD2C_9 || b_FD2C_11) { \
         if (map_grd >= 0) \
-            t = T_4C90; \
+            t = desc_ip_vol_im_is__n__maf_mes; \
         else \
-            t = T_4C78; \
+            t = desc_ip_vol_im_neg_is__n__maf_mes; \
     } else { \
         if (map_grd >= 0) \
-            t = T_4C84; \
+            t = desc_ip_vol_im__n__maf_mes; \
         else \
-            t = T_4C6C; \
+            t = desc_ip_vol_im_neg__n__maf_mes; \
     } \
     t = tab_dmap_bb_u16(t, n_32, maf_mes_hi); \
     map_delta = f_516E8(f_51516(((uint16)tia + 0x012C) << 6, maf_kgh_delta, t), \
@@ -128,14 +129,14 @@ void load_model_airmass_calc(void) /* 430069: 0x3B5DA */
 
     if (b_FD2C_9 || b_FD2C_11) {
         if (map_grd >= 0)
-            t = tab_dmap_bb_u16(T_4C90, n_32, maf_mes_hi);
+            t = tab_dmap_bb_u16(desc_ip_vol_im_is__n__maf_mes, n_32, maf_mes_hi);
         else
-            t = tab_dmap_bb_u16(T_4C78, n_32, maf_mes_hi);
+            t = tab_dmap_bb_u16(desc_ip_vol_im_neg_is__n__maf_mes, n_32, maf_mes_hi);
     } else {
         if (map_grd >= 0)
-            t = tab_dmap_bb_u16(T_4C84, n_32, maf_mes_hi);
+            t = tab_dmap_bb_u16(desc_ip_vol_im__n__maf_mes, n_32, maf_mes_hi);
         else
-            t = tab_dmap_bb_u16(T_4C6C, n_32, maf_mes_hi);
+            t = tab_dmap_bb_u16(desc_ip_vol_im_neg__n__maf_mes, n_32, maf_mes_hi);
     }
 
     map_delta = f_516E8(f_51516(((uint16)tia + 0x012C) << 6, maf_kgh_delta, t),

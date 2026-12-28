@@ -1472,11 +1472,11 @@ void fmon_ee_fault_debounce(void) /* 430069: 0x2428C; name inferred */
 
 #if SW_GEN >= 430066   /* 430069 only: the task at 0x58740 calls it after fmon_flt012_cycle_diag; its 430037 twin (0x2DA3C) calls neither */
 /* fmon_cat_warm_diag: fault 13. Skipped while opst_stop or opst_start. Blocking conditions latch b_FD54_7; once b_FD54_6 (done)
-   or b_FD54_7 is set it does nothing more. Inside the window tco_st in (c_70D1C, c_70D1B) and v_401A4 in
+   or b_FD54_7 is set it does nothing more. Inside the window tco_st in (c_70D1C, c_70D1B) and tia_st in
    (c_70D4D, c_70D4C) it tracks the max v_404A0 and min v_404A1 of tco_ex. A spread v_4049F of at least c_70CE2
    ends the test (b_FD54_4, no fault). Otherwise b_FD54_8 follows a delay v_41AF2, and while it is set the
    32-bit count v_41AEE runs down; at 0 fault 13 is reported with error type 8. Outside the window: fault 13 with
-   error type 1 when tco_st < c_70D1A, v_401A4 < c_70D4D and tco_ex_st - tco_st (signed) is above c_70D1D, and
+   error type 1 when tco_st < c_70D1A, tia_st < c_70D4D and tco_ex_st - tco_st (signed) is above c_70D1D, and
    b_FD54_5. Either end sets b_FD54_6. */
 extern uint8 tco_ex; /* 430069: 0x40439 */
 extern const uint8 c_6D1AC[], c_70D1C, c_70D1B, c_70D4D, c_70D4C, c_70CE2, c_70D25, c_70B4C, c_70DEE, c_70D1A, c_70D1D;
@@ -1493,7 +1493,7 @@ void fmon_cat_warm_diag(void) /* 430069: 0x5E060; name inferred */
 		return;
 	if (b_FD54_7)
 		return;
-	if (tco_st > c_70D1C && tco_st < c_70D1B && v_401A4 > c_70D4D && v_401A4 < c_70D4C) {
+	if (tco_st > c_70D1C && tco_st < c_70D1B && tia_st > c_70D4D && tia_st < c_70D4C) {
 		if (tco_ex > v_404A0)
 			v_404A0 = tco_ex;
 		else if (tco_ex < v_404A1)
@@ -1511,8 +1511,8 @@ void fmon_cat_warm_diag(void) /* 430069: 0x5E060; name inferred */
 					b_FD54_8 = 1;
 				} else {
 					v_41AF2 = add_u16_sat(v_41AF2, c_706C6);
-					if (tab_dmap_bb_u16(DTAB_61D0, tco_st, v_401A4) <= v_41AF2)
-						v_41AF2 = tab_dmap_bb_u16(DTAB_61D0, tco_st, v_401A4);
+					if (tab_dmap_bb_u16(DTAB_61D0, tco_st, tia_st) <= v_41AF2)
+						v_41AF2 = tab_dmap_bb_u16(DTAB_61D0, tco_st, tia_st);
 				}
 				goto run8;
 			clr8:
@@ -1531,7 +1531,7 @@ void fmon_cat_warm_diag(void) /* 430069: 0x5E060; name inferred */
 			}
 		}
 	} else {
-		if (tco_st < c_70D1A && v_401A4 < c_70D4D && (uint8)(sub_s8_sat(tco_ex_st, tco_st) + 0x80) > c_70D1D)
+		if (tco_st < c_70D1A && tia_st < c_70D4D && (uint8)(sub_s8_sat(tco_ex_st, tco_st) + 0x80) > c_70D1D)
 			fmon_fault_type = 1;
 		FLT_REPORT(FLT_013, c_6D1AC, b_FDB2_13)
 		b_FD54_5 = 1;
@@ -1922,17 +1922,17 @@ void fmon_maf_corr_plaus_diag(void) /* 430069: 0x3BDB2; name inferred */
 	if (flag_igk_on) {
 		if (n_32 < c_n_max_hfm_diag && n_32 > c_n_min_hfm_diag && maf_high_byte < c_maf_max_hfm_diag && maf_high_byte > c_maf_min_hfm_diag &&
 #if SW_GEN < 430055
-		    !b_FD94_7 && ((v37_40BEC | v37_40D4A) & 1) == 1 && !b37_FD48_5 && !b_FDB2_0 &&
+		    !cp_phase_active && ((v37_40BEC | v37_40D4A) & 1) == 1 && !b37_FD48_5 && !b_FDB2_0 &&
 #elif SW_VARIANT_70
-		    !b_FD94_7 && ((v70_40C74 | v70_40DD2) & 1) == 1 && !b70_FD4C_12 && !b_FDB2_0 &&
+		    !cp_phase_active && ((v70_40C74 | v70_40DD2) & 1) == 1 && !b70_FD4C_12 && !b_FDB2_0 &&
 #elif SW_GEN < 430056
-		    !b_FD94_7 && ((v55_40C36 | v55_40D94) & 1) == 1 && !b55_FD4A_2 && !b_FDB2_0 &&
+		    !cp_phase_active && ((v55_40C36 | v55_40D94) & 1) == 1 && !b55_FD4A_2 && !b_FDB2_0 &&
 #elif SW_GEN < 430064
-		    !b_FD94_7 && ((lam_state_2_bank_1_v56 | lam_state_2_bank_2_v56) & 1) == 1 && !b56_FD4A_6 && !b_FDB2_0 &&
+		    !cp_phase_active && ((lam_state_2_bank_1_v56 | lam_state_2_bank_2_v56) & 1) == 1 && !b56_FD4A_6 && !b_FDB2_0 &&
 #elif SW_GEN < 430066
-		    !b_FD94_7 && ((v64_40C4A | v64_40DB6) & 1) == 1 && !b64_FD4C_2 && !b_FDB2_0 &&
+		    !cp_phase_active && ((v64_40C4A | v64_40DB6) & 1) == 1 && !b64_FD4C_2 && !b_FDB2_0 &&
 #elif SW_GEN < 430069
-		    !b_FD94_7 && ((lam_state_2_bank_1 | lam_state_2_bank_2) & 1) == 1 && !b66_FD4C_14 && !b_FDB2_0 &&
+		    !cp_phase_active && ((lam_state_2_bank_1 | lam_state_2_bank_2) & 1) == 1 && !b66_FD4C_14 && !b_FDB2_0 &&
 #endif
 		    !flt_tia_plaus && !flt_cp_valve_stage && vanos_bank_a_state != 3 && !flt_crank_cam_sync && !b_FDB2_3 && !flt_vanos_any && !flt_tps_plaus && !flt_cp_purge_flow
 #if SW_GEN >= 430069
@@ -2002,7 +2002,7 @@ void fmon_tam_tco_plaus_diag(void) /* 430069: 0x3F716; name inferred */
 	}
 run:
 	if (!b_FD6A_11 && !b_FD6A_10 && !opst_stop && !opst_start) {
-		if (v_4043E == 0 && b_FD4A_10 && b_FD54_6)
+		if (v_4043E == 0 && tco_span_test_done && b_FD54_6)
 			b_FD6A_9 = 1;
 		if (c_70E03 != 0 || can_rx_slot1_valid || flt_tco_model_ok || b_FDB2_11 || flt_vs_sensor || b_FDC0_9 || b_FDC4_3 || b_FDB2_12 ||
 		    b_FD4A_12 || b_FDB2_13)

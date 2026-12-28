@@ -893,7 +893,7 @@ check_limit:
         }
         v_406B8 = add_u16_sat(v_406B8, (uint16)c_vs_max_add << 4);
     }
-    if (!b_FD1A_3) {
+    if (!aj_gear_hold) {
 #if SW_GEN >= 430055
         if (!cfg_trans_smg)
             gear_aj = gear;
