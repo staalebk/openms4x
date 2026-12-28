@@ -16,13 +16,17 @@
 #include "sess.h"
 
 extern uint16 i_F9C0;
-extern uint16 * x_E356;
+extern uint16 *ee_transfer_ptr; /* 430069: 0xE356 */
 extern volatile bit b_FDE8_3, b_FDE8_11;
 
-/* ee_read_block: read a block of EEPROM words into ee_record_scratch (polled), result 0 busy, 1 done, 2 error, 3 not ready */
-/* ee_store_all_records (037 0x3F2FE): store every EEPROM record. Mode 4 only reports 1 (never stored, i_FB69 == 0) or 3; the
-   other modes store all records and set i_FB69, and the return value is left unset as in stock (the only caller,
-   sys_ee_fault_flags_update, passes 6 and ignores it). 037 stores v405a4 in v40f5c's slot and has no v401d8, v404c1 or bfd1c12 store. */
+/* The polled path starts verifying after the delay. Both write paths
+   time out if the device still fails to respond at the timeout tick. */
+#define EE_WRITE_VERIFY_DELAY    3
+#define EE_WRITE_TIMEOUT         0x0B
+#define EE_READ_WORDS_PER_STEP   3
+
+/* A query checks whether the reservation is free. Shutdown stores leave
+   the record owner set. The shutdown caller ignores the return value. */
 extern void ee_store_ambient_pressure(void), ee_store_knk_ad(void), ee_store_pvs_h_r_flags(void), ee_store_tps_ad_bol(void),
     ee_store_rec_xe2bb(void), ee_store_ti_ad(void), ee_store_dly_ad(void), ee_store_idle_pwm_adaptation(void),
     ee_store_rec_v4046d(void), ee_store_rec_v410da(void), ee_store_rec_v40706(void), ee_store_rec_v40f5c(void),
@@ -37,11 +41,11 @@ extern void ee_store_ambient_pressure(void), ee_store_knk_ad(void), ee_store_pvs
 uint8 ee_store_all_records(uint8 mode) /* 430069: 0x3D6EC */
 {
     uint8 r;
-    if (mode == 4) {
-        if (!i_FB69)
-            r = 1;
+    if (mode == EE_STORE_QUERY) {
+        if (ee_access_owner == EE_OWNER_NONE)
+            r = EE_RESULT_OK;
         else
-            r = 3;
+            r = EE_RESULT_UNAVAILABLE;
     } else {
         ee_store_ambient_pressure();
         ee_store_knk_ad();
@@ -96,63 +100,64 @@ uint8 ee_store_all_records(uint8 mode) /* 430069: 0x3D6EC */
 #endif
         ee_store_fault_store();
         fmem_ee_save();
-        i_FB69 = 1;
+        ee_access_owner = EE_OWNER_RECORDS;
     }
     return r;
 }
 
-uint8 ee_read_block(uint16 a, uint16 n, uint8 poll) /* 430069: 0x3D7B0 */
+/* Reads include the end word. Writes stop just before it. */
+uint8 ee_read_block(uint16 a, uint16 n, uint8 mode) /* 430069: 0x3D7B0 */
 {
     uint16 res;
-    if (i_FB69 == 0)
-        i_FB69 = 1;
-    if (i_FB69 == 1) {
-        if (!b_FD44_13) {
-            b_FD44_13 = 1;
-            b_FD44_15 = 0;
-            b_FD44_14 = 0;
-            x_E356 = &ee_record_scratch;
+    if (ee_access_owner == EE_OWNER_NONE)
+        ee_access_owner = EE_OWNER_RECORDS;
+    if (ee_access_owner == EE_OWNER_RECORDS) {
+        if (!ee_transfer_active) {
+            ee_transfer_active = 1;
+            ee_read_error = 0;
+            ee_read_complete = 0;
+            ee_transfer_ptr = &ee_record_scratch;
             ee_word_addr = a >> 1;
-            x_E35A = add_u16_sat(a >> 1, n >> 1);
-            if (poll == 1) {
-                while (ee_word_addr <= x_E35A && !b_FD44_15) {
+            ee_word_addr_end = add_u16_sat(a >> 1, n >> 1);
+            if (mode == EE_MODE_POLL) {
+                while (ee_word_addr <= ee_word_addr_end && !ee_read_error) {
                     ee_cmd_read(ee_word_addr);
                     while (b_FDE8_11)
                         ;
                     if (!b_FDE8_3) {
-                        *x_E356++ = x_E62E;
+                        *ee_transfer_ptr++ = x_E62E;
                         ee_word_addr++;
                     } else
-                        b_FD44_15 = 1;
+                        ee_read_error = 1;
                 }
-                b_FD44_13 = 0;
-                if (b_FD44_15)
-                    res = 2;
+                ee_transfer_active = 0;
+                if (ee_read_error)
+                    res = EE_RESULT_ERROR;
                 else
-                    res = 1;
+                    res = EE_RESULT_OK;
             } else {
                 ee_read_word();
-                if (b_FD44_15) {
-                    res = 2;
-                    b_FD44_13 = 0;
-                } else if (b_FD44_14) {
-                    res = 1;
-                    b_FD44_13 = 0;
+                if (ee_read_error) {
+                    res = EE_RESULT_ERROR;
+                    ee_transfer_active = 0;
+                } else if (ee_read_complete) {
+                    res = EE_RESULT_OK;
+                    ee_transfer_active = 0;
                 } else
-                    res = 0;
+                    res = EE_RESULT_PENDING;
             }
-        } else if (b_FD44_15) {
-            res = 2;
-            b_FD44_13 = 0;
-        } else if (b_FD44_14) {
-            res = 1;
-            b_FD44_13 = 0;
+        } else if (ee_read_error) {
+            res = EE_RESULT_ERROR;
+            ee_transfer_active = 0;
+        } else if (ee_read_complete) {
+            res = EE_RESULT_OK;
+            ee_transfer_active = 0;
         } else
-            res = 0;
-        if (res != 0)
-            i_FB69 = 0;
+            res = EE_RESULT_PENDING;
+        if (res != EE_RESULT_PENDING)
+            ee_access_owner = EE_OWNER_NONE;
     } else
-        res = 3;
+        res = EE_RESULT_UNAVAILABLE;
     return res;
 }
 
@@ -161,21 +166,21 @@ void ee_read_word(void) /* 430069: 0x3D88E; name inferred */
     uint8 n;
     x_E39A = 1;
     n = 0;
-    while (n < 3 && !b_FD44_15 && !b_FD44_14) {
-        if (ee_word_addr <= x_E35A) {
+    while (n < EE_READ_WORDS_PER_STEP && !ee_read_error && !ee_read_complete) {
+        if (ee_word_addr <= ee_word_addr_end) {
             ee_cmd_read(ee_word_addr);
             while (b_FDE8_11)
                 ;
             if (!b_FDE8_3) {
-                *x_E356++ = x_E62E;
+                *ee_transfer_ptr++ = x_E62E;
                 ee_word_addr++;
                 n++;
             } else {
-                b_FD44_15 = 1;
+                ee_read_error = 1;
                 x_E39A = 0;
             }
         } else {
-            b_FD44_14 = 1;
+            ee_read_complete = 1;
             x_E39A = 0;
         }
     }
@@ -192,57 +197,57 @@ void ee_event_3e_enqueue(void) /* 430069: 0x3D8E6 */
     }
 }
 
-uint8 ee_write_block(uint16 a, uint16 n, uint8 poll) /* 430069: 0x3D918 */
+uint8 ee_write_block(uint16 a, uint16 n, uint8 mode) /* 430069: 0x3D918 */
 {
     uint8 res;
-    if (!b_FD44_13) {
-        b_FD44_13 = 1;
-        b_FD46_1 = 0;
+    if (!ee_transfer_active) {
+        ee_transfer_active = 1;
+        ee_write_error = 0;
         b_FD46_2 = 0;
-        b_FD46_0 = 0;
-        x_E356 = &ee_record_scratch;
+        ee_write_complete = 0;
+        ee_transfer_ptr = &ee_record_scratch;
         ee_word_addr = a >> 1;
-        x_E35A = add_u16_sat(a >> 1, n >> 1);
+        ee_word_addr_end = add_u16_sat(a >> 1, n >> 1);
         ee_cmd_ewen();
-        if (poll == 1) {
-            res = 1;
+        if (mode == EE_MODE_POLL) {
+            res = EE_RESULT_OK;
             while (b_FDE8_11)
                 ;
-            while (ee_word_addr < x_E35A) {
+            while (ee_word_addr < ee_word_addr_end) {
                 if (!b_FD46_3) {
-                    if (ee_word_addr < x_E35A) {
+                    if (ee_word_addr < ee_word_addr_end) {
                         ee_cmd_read(ee_word_addr);
                         while (b_FDE8_11)
                             ;
-                        if (*x_E356 != x_E62E || b_FDE8_3) {
-                            ee_cmd_write(ee_word_addr, *x_E356);
+                        if (*ee_transfer_ptr != x_E62E || b_FDE8_3) {
+                            ee_cmd_write(ee_word_addr, *ee_transfer_ptr);
                             b_FD46_3 = 1;
-                            i_FC4C = 0;
+                            ee_write_delay_timer = 0;
                             WDTCON_FFAE = 0x9201;
                             _srvwdt();
                         } else {
-                            x_E356++;
+                            ee_transfer_ptr++;
                             ee_word_addr++;
                         }
                     } else {
-                        b_FD44_13 = 0;
-                        b_FD46_1 = 0;
+                        ee_transfer_active = 0;
+                        ee_write_error = 0;
                     }
-                } else if (i_FC4C > 3) {
+                } else if (ee_write_delay_timer > EE_WRITE_VERIFY_DELAY) {
                     ee_cmd_read(ee_word_addr);
                     while (b_FDE8_11)
                         ;
                     if (!b_FDE8_3) {
-                        if (*x_E356 != x_E62E) {
+                        if (*ee_transfer_ptr != x_E62E) {
                             if (!b_FD46_4) {
-                                ee_cmd_write(ee_word_addr, *x_E356);
-                                i_FC4C = 0;
+                                ee_cmd_write(ee_word_addr, *ee_transfer_ptr);
+                                ee_write_delay_timer = 0;
                                 b_FD46_4 = 1;
                             } else {
                                 b_FD46_4 = 0;
                                 b_FD46_3 = 0;
-                                res = 2;
-                                x_E356++;
+                                res = EE_RESULT_ERROR;
+                                ee_transfer_ptr++;
                                 ee_word_addr++;
                                 sys_ee_fault_flags &= 0x0800;
                                 if (sys_ee_fault_flags == 0)
@@ -251,13 +256,13 @@ uint8 ee_write_block(uint16 a, uint16 n, uint8 poll) /* 430069: 0x3D918 */
                         } else {
                             b_FD46_4 = 0;
                             b_FD46_3 = 0;
-                            x_E356++;
+                            ee_transfer_ptr++;
                             ee_word_addr++;
                             sys_ee_fault_flags &= 0xFFBF;
                         }
-                    } else if (i_FC4C >= 0x0B) {
-                        res = 2;
-                        x_E356++;
+                    } else if (ee_write_delay_timer >= EE_WRITE_TIMEOUT) {
+                        res = EE_RESULT_ERROR;
+                        ee_transfer_ptr++;
                         ee_word_addr++;
                         sys_ee_fault_flags &= 0x0800;
                         if (sys_ee_fault_flags == 0)
@@ -268,20 +273,20 @@ uint8 ee_write_block(uint16 a, uint16 n, uint8 poll) /* 430069: 0x3D918 */
             ee_cmd_ewds();
             while (b_FDE8_11)
                 ;
-            b_FD44_13 = 0;
-            if (res == 1)
-                b_FD46_0 = 1;
+            ee_transfer_active = 0;
+            if (res == EE_RESULT_OK)
+                ee_write_complete = 1;
             fmon_report_ee(0x0040);
             b_FDBA_10 = fmon_fault_active;
             if (FMON(FLT_074).st & FMON_ST_TESTED)
                 FLT_CLR(fault_bits_1, FLT_074);
         } else {
             x_E39C = 1;
-            res = 0;
+            res = EE_RESULT_PENDING;
         }
-    } else if (b_FD46_1) {
-        res = 2;
-        b_FD44_13 = 0;
+    } else if (ee_write_error) {
+        res = EE_RESULT_ERROR;
+        ee_transfer_active = 0;
         sys_ee_fault_flags &= 0x0800;
         if (sys_ee_fault_flags == 0) {
             sys_ee_fault_flags |= 0x0040;
@@ -290,16 +295,16 @@ uint8 ee_write_block(uint16 a, uint16 n, uint8 poll) /* 430069: 0x3D918 */
             if (FMON(FLT_074).st & FMON_ST_TESTED)
                 FLT_CLR(fault_bits_1, FLT_074);
         }
-    } else if (b_FD46_0) {
-        res = 1;
-        b_FD44_13 = 0;
+    } else if (ee_write_complete) {
+        res = EE_RESULT_OK;
+        ee_transfer_active = 0;
         sys_ee_fault_flags &= 0xFFBF;
         fmon_report_ee(0x0040);
         b_FDBA_10 = fmon_fault_active;
         if (FMON(FLT_074).st & FMON_ST_TESTED)
             FLT_CLR(fault_bits_1, FLT_074);
     } else
-        res = 0;
+        res = EE_RESULT_PENDING;
     return res;
 }
 
@@ -332,24 +337,23 @@ uint8 ee_u16_seq_check(uint16 *p, uint8 n) /* 430069: 0x3DD3C */
     return r;
 }
 
-/* ee_block_write_step (037 0x3F724): one step of the interrupt-driven block write (x_E39C = 1 while busy): without a write
- * pending (b_FD46_3), read the next word and write it when it differs or the read failed; at the end ewds and
- * b_FD46_1 (error, b_FD46_2) or b_FD46_0. With a write pending, read back: equal ends it, a second mismatch flags
- * b_FD46_2 and moves on, a failed read for 0x0B steps (i_FC4C) ends the block with b_FD46_1. */
+/* Verify the pending word and retry a mismatch once. A second mismatch
+   marks the block as failed but lets the remaining words run. A read
+   timeout ends the block immediately. */
 void ee_block_write_step(void) /* 430069: 0x3DB28 */
 {
     x_E39C = 1;
     if (!b_FD46_3) {
-        if (ee_word_addr < x_E35A) {
+        if (ee_word_addr < ee_word_addr_end) {
             ee_cmd_read(ee_word_addr);
             while (b_FDE8_11)
                 ;
-            if (*x_E356 != x_E62E || b_FDE8_3) {
-                ee_cmd_write(ee_word_addr, *x_E356);
+            if (*ee_transfer_ptr != x_E62E || b_FDE8_3) {
+                ee_cmd_write(ee_word_addr, *ee_transfer_ptr);
                 b_FD46_3 = 1;
-                i_FC4C = 0;
+                ee_write_delay_timer = 0;
             } else {
-                x_E356++;
+                ee_transfer_ptr++;
                 ee_word_addr++;
             }
         } else {
@@ -358,9 +362,9 @@ void ee_block_write_step(void) /* 430069: 0x3DB28 */
             while (b_FDE8_11)
                 ;
             if (b_FD46_2)
-                b_FD46_1 = 1;
+                ee_write_error = 1;
             else
-                b_FD46_0 = 1;
+                ee_write_complete = 1;
         }
     } else {
         while (b_FDE8_11)
@@ -369,27 +373,27 @@ void ee_block_write_step(void) /* 430069: 0x3DB28 */
         while (b_FDE8_11)
             ;
         if (!b_FDE8_3) {
-            if (*x_E356 != x_E62E) {
+            if (*ee_transfer_ptr != x_E62E) {
                 if (!b_FD46_4) {
-                    ee_cmd_write(ee_word_addr, *x_E356);
-                    i_FC4C = 0;
+                    ee_cmd_write(ee_word_addr, *ee_transfer_ptr);
+                    ee_write_delay_timer = 0;
                     b_FD46_4 = 1;
                 } else {
                     b_FD46_4 = 0;
                     b_FD46_2 = 1;
                     b_FD46_3 = 0;
-                    x_E356++;
+                    ee_transfer_ptr++;
                     ee_word_addr++;
                 }
             } else {
                 b_FD46_4 = 0;
                 b_FD46_3 = 0;
-                x_E356++;
+                ee_transfer_ptr++;
                 ee_word_addr++;
             }
-        } else if (i_FC4C >= 0x0B) {
+        } else if (ee_write_delay_timer >= EE_WRITE_TIMEOUT) {
             x_E39C = 0;
-            b_FD46_1 = 1;
+            ee_write_error = 1;
         }
     }
 }
@@ -552,14 +556,14 @@ void ee_startup_restore_all(void) /* 430069: 0x30418; name inferred */
 	fcut_pattern();
 }
 
-uint8 ee_store_critical_recs(uint8 a) /* 430069: 0x3D6B2; name inferred */
+uint8 ee_store_critical_recs(uint8 mode) /* 430069: 0x3D6B2; name inferred */
 {
     uint8 r;
-    if (a == 4) {
-        if (i_FB69 == 0)
-            r = 1;
+    if (mode == EE_STORE_QUERY) {
+        if (ee_access_owner == EE_OWNER_NONE)
+            r = EE_RESULT_OK;
         else
-            r = 3;
+            r = EE_RESULT_UNAVAILABLE;
     } else {
         ee_store_engine_run_time();
 #if !defined(MS43X)
@@ -568,7 +572,7 @@ uint8 ee_store_critical_recs(uint8 a) /* 430069: 0x3D6B2; name inferred */
         ee_store_rec_xe2dc();
 #endif
         ee_store_rec_c6ffb2();
-        i_FB69 = 1;
+        ee_access_owner = EE_OWNER_RECORDS;
     }
     return r;
 }

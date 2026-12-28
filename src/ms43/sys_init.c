@@ -1,5 +1,6 @@
 /* sys_init.c - main cold/warm system initialization (sys_powerup_state_init). */
 #include "ms43.h"
+#include "eeslot.h"
 #include "ms43x.h"
 #include "protos.h"
 #include "calobj.h"
@@ -614,7 +615,7 @@ void sys_state_vb_gate_check(void) /* 430069: 0x499D8; name inferred */
    page 0, then 0x753 T1 ticks and the wait for b_FD78_14 serving the watchdog, then a software reset.
    Otherwise b_FD84_5 is set. x_E39E = 1 at the end. The goto gives stock's layout: the else block sits
    between the T1 wait and the b_FD78_14 wait. */
-extern uint8 ee_store_critical_recs(uint8 a);
+extern uint8 ee_store_critical_recs(uint8 mode);
 extern void fault_rec_startup_clear(void), periph_reinit(void), immo_flash_record_program(void), flash_cal_ident_verify_write(void), hw_t4_start_and_maf_read(void);
 extern uint8 ee_store_all_records(uint8 mode);
 #if SW_GEN >= 430066
@@ -654,13 +655,13 @@ void sys_ee_fault_flags_update(void) /* 430069: 0x582DE; name inferred */
 		if (i_F8F8 == 2 || i_F8F8 == 3) {
 			fault_rec_startup_clear();
 			if (b_FD1A_12) {
-				ee_store_critical_recs(6);
+				ee_store_critical_recs(EE_STORE_SHUTDOWN);
 				x_E7D8 = 0;
 				x_E7DB = 0xFF;
 				x_E7D9 = 0;
 				x_E7DC = 0xFF;
 				x_E7DA = 0x55;
-				ee_store_all_records(6);
+				ee_store_all_records(EE_STORE_SHUTDOWN);
 			}
 			periph_reinit();
 			b_FDD8_6 = 0;

@@ -31,7 +31,10 @@ extern uint8 flash_unlock_key0;              /* 430069: 0xF8FA; flash/immo progr
 extern uint8 flash_unlock_key1;              /* 430069: 0xF8FB; flash/immo program unlock sequence byte 1 (0xAC) */
 extern uint8 flash_unlock_key2;              /* 430069: 0xF8FC; flash/immo program unlock sequence byte 2 (0xCA) */
 extern uint8 flash_unlock_key3;              /* 430069: 0xF8FD; flash/immo program unlock sequence byte 3 (0x35) */
+extern uint8 ee_access_owner;                /* 430069: 0xFB69; reservation across successive calls */
+extern uint8 ee_write_delay_timer;           /* 430069: 0xFC4C; ticks since the last word write */
 extern uint16 ee_word_addr;                  /* 430069: 0xE358; EEPROM block read/write current word address */
+extern uint16 ee_word_addr_end;              /* 430069: 0xE35A; inclusive on reads, exclusive on writes */
 extern uint32 flash_scan_sig;                /* 430069: 0xE44A; flash block scan marker signature word */
 extern uint16 eng_run_time_ee;               /* 430069: 0x40824; EEPROM-persisted engine run-time counter */
 extern uint16 sys_flags_fd9a;                /* 430069: 0xFD9A; bit-addressable system/warmup/VANOS status word */
@@ -688,6 +691,11 @@ extern uint32 ccp_mta_addr;                  /* 430069: 0x41AB8; CCP Memory Tran
 #define fmon_fault_active        b_FDA0_6    /* bit 6 of i_u16_FDA0: fault active in current check */
 #define mon_l2_fault_latch       b_FD80_1    /* Level-2 safety monitor fault latch */
 #define mon_l2_fault_latch_inv   b_FDFE_9    /* inverted mirror of mon_l2_fault_latch */
+#define ee_transfer_active       b_FD44_13
+#define ee_read_complete         b_FD44_14
+#define ee_read_error            b_FD44_15
+#define ee_write_complete        b_FD46_0
+#define ee_write_error           b_FD46_1
 #define ee_load_inhibit          b_FD46_5    /* inhibit EEPROM record restore on startup */
 #define fmon_obd_cycle_en        b_FD46_7    /* OBD drive-cycle diagnostic test enable */
 #define flag_eol_mode_active     b_FD9C_3    /* EOL / output-stage diagnostic test active */
@@ -1347,7 +1355,6 @@ extern uint16 maf_mes; /* 430069: 0xE31E */
 extern uint16 maf_kgh; /* 430069: 0xE324 */
 extern uint16 maf_kgh_diag; /* 430069: 0xE326 */
 extern uint16 maf; /* 430069: 0xE33A */
-extern uint16 x_E35A;
 extern uint16 t_puc_int_ect_diag; /* 430069: 0xE360 */
 extern uint16 ti_fast_wf_state_lo; /* 430069: 0xE364 */
 extern uint16 ti_fast_wf_state_hi; /* 430069: 0xE366 */
@@ -1461,7 +1468,6 @@ extern uint8 n_max_amt; /* 430069: 0xFB60 */
 extern uint8 state_amt_old; /* 430069: 0xFB63 */
 extern uint8 i_FB56, i_FB5B, i_FB5F, i_FB64, i_FB65;
 extern uint8 i_FB66;
-extern uint8 i_FB69;
 extern uint8 i_FB6B;
 extern uint8 knk_ret; /* 430069: 0xFB6E */
 extern uint8 knks_1_6; /* 430069: 0xFB6F */
@@ -1499,7 +1505,7 @@ extern uint8 knks_6; /* 430069: 0xFC3C */
 extern uint8 knks_2; /* 430069: 0xFC3D */
 extern uint8 i_FC22, i_FC23, i_FC24, i_FC25, i_FC26;
 extern uint8 knks_4; /* 430069: 0xFC3E */
-extern uint8 i_FC3F[6], i_FC45[6], i_FC4C, i_FCA4[], i_FCB4;
+extern uint8 i_FC3F[6], i_FC45[6], i_FCA4[], i_FCB4;
 extern uint8 abc_conv_mon; /* 430069: 0x40000 */
 extern uint8 abc_tqi_n_max_mon; /* 430069: 0x40002 */
 extern uint8 i_FCC4, i_FCC5, i_FCC6, v37_40425, v37_40426, v37_4045B, v_40001, v_40003;

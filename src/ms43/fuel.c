@@ -263,7 +263,7 @@ void tipr_syn_ee_check(void) /* 430069: 0x2F9F8; name inferred */
     uint16 *p;
     scratch_bit0 = 0;
     p = ee_record_scratch;
-    if (ee_read_block(6, 4, 1) == 1) {
+    if (ee_read_block(6, 4, EE_MODE_POLL) == EE_RESULT_OK) {
         if (fuel_u8_seq_check((uint8 *)p, 1) == 1) {
             tipr_syn_ee_code = *(uint8 *)p;
             scratch_bit0 = 1;

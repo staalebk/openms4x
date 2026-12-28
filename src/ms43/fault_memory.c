@@ -333,7 +333,7 @@ void fmem_ee_restore(void) /* 430069: 0x400D0 */
     register uint8 k;
     register uint8 j;
 
-    if (!ee_load_inhibit && ee_read_block(FMEM_EE_ADDR, FMEM_LEN, 1) == 1 && p[FMEM_CHK_W] == crc16_far((const far_uint8 *)ee_record_scratch, FMEM_CHK)) {
+    if (!ee_load_inhibit && ee_read_block(FMEM_EE_ADDR, FMEM_LEN, EE_MODE_POLL) == EE_RESULT_OK && p[FMEM_CHK_W] == crc16_far((const far_uint8 *)ee_record_scratch, FMEM_CHK)) {
         for (i = 0; i < FAULT_WORDS; i++)
             fault_bits_2[i] = p[i];
         v_411C4 = p[FAULT_WORDS];
@@ -450,7 +450,7 @@ void fmem_ee_save(void) /* 430069: 0x40412; name inferred */
     ((uint8 *)p)[FMEM_40419] = v_40419;
     ((uint8 *)p)[FMEM_PAD] = 0;
     p[FMEM_CHK_W] = crc16_far((const far_uint8 *)ee_record_scratch, FMEM_CHK);
-    ee_write_block(FMEM_EE_ADDR, FMEM_LEN, 1);
+    ee_write_block(FMEM_EE_ADDR, FMEM_LEN, EE_MODE_POLL);
 }
 
 /* Initialize active fault readiness masks fault_bits_1 and v_410F6. */

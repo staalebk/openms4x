@@ -430,8 +430,8 @@ void immo_run_check(void) /* 430069: 0x2EAD8; name inferred */
             b_FD34_7 = 1;
         }
         if (!b_FD34_6) {
-            r = immo_ee_write_b(2);
-            if (r == 1 || r == 2)
+            r = immo_ee_write_b(EE_MODE_ASYNC);
+            if (r == EE_RESULT_OK || r == EE_RESULT_ERROR)
                 b_FD34_6 = 1;
         }
     }
@@ -591,7 +591,7 @@ void immo_ee_read(void) /* 430069: 0x2F328; name inferred */
     b_FD34_5 = 0;
     if (immo_code_word == 0xFEFE || immo_code_word == 0xECEC || immo_code_word == 0xC8C8) {
         p = &ee_record_scratch;
-        if (ee_read_block(0x18, 14, 1) == 1) {
+        if (ee_read_block(0x18, 14, EE_MODE_POLL) == EE_RESULT_OK) {
             v_401E8 = p->n;
             scratch_u32 = p->b;
             ((uint8 *)&scratch_u32)[3] = ~((uint8 *)&scratch_u32)[3];
@@ -621,7 +621,7 @@ void immo_ee_read(void) /* 430069: 0x2F328; name inferred */
         }
         if (e != 0) {
             e = 0;
-            if (ee_read_block(10, 14, 1) == 1) {
+            if (ee_read_block(10, 14, EE_MODE_POLL) == EE_RESULT_OK) {
                 v_401E8 = p->n;
                 scratch_u32 = p->b;
                 ((uint8 *)&scratch_u32)[3] = ~((uint8 *)&scratch_u32)[3];
